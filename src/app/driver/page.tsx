@@ -24,9 +24,14 @@ export default async function DriverPage() {
               {user.full_name} &middot; <code>{user.role}</code>
             </p>
           </div>
-          <Link className="btn btn-secondary" href="/dashboard">
-            Dashboard
-          </Link>
+          <div className="row">
+            <Link className="btn" href="/driver/fuel">
+              Log Fuel
+            </Link>
+            <Link className="btn btn-secondary" href="/dashboard">
+              Dashboard
+            </Link>
+          </div>
         </div>
       </div>
 

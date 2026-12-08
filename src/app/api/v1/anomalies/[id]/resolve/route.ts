@@ -30,14 +30,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const existing = await client.query(`SELECT id, status FROM public.anomaly_flags WHERE id = $1 LIMIT 1`, [id]);
     if (!existing.rows[0]) return null;
 
+    const markResolvedNow = status === "resolved" || status === "dismissed";
     const res = await client.query(
       `UPDATE public.anomaly_flags
        SET status = $2,
            resolved_by = $3,
-           resolved_at = CASE WHEN $2 IN ('resolved', 'dismissed') THEN NOW() ELSE resolved_at END
+           resolved_at = CASE WHEN $4::boolean THEN NOW() ELSE resolved_at END
        WHERE id = $1
        RETURNING *`,
-      [id, status, authResult.user.id]
+      [id, status, authResult.user.id, markResolvedNow]
     );
 
     await recordAuditLog(
