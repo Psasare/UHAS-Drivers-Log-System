@@ -2,6 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { matchUhasLocation, type BreadcrumbPoint, type GeoLocationRecord } from "@/lib/geo";
+import {
+  clearOfflineData,
+  getCachedValue,
+  listOutboxMutations,
+  saveCachedValue,
+} from "@/lib/offline/db";
+import { enqueueOfflineMutation, flushOfflineOutbox } from "@/lib/offline/sync-client";
 
 interface VehicleOption {
   id: string;
@@ -14,6 +21,7 @@ interface VehicleOption {
 
 interface ActiveShift {
   id: string;
+  local_idempotency_key?: string;
   vehicle_id: string;
   vehicle_registration: string;
   vehicle_make: string;
@@ -30,6 +38,7 @@ interface ActiveShift {
 
 interface TripRow {
   id: string;
+  local_idempotency_key?: string;
   purpose: string;
   start_place_name: string;
   end_place_name: string | null;
@@ -69,10 +78,15 @@ interface GpsFix {
   matchedPlace: string | null;
 }
 
+const BOOTSTRAP_CACHE_KEY = "driver_bootstrap";
+
 export function DriverConsole() {
   const [data, setData] = useState<BootstrapData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+  const [pendingCount, setPendingCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -108,51 +122,161 @@ export function DriverConsole() {
 
   const pendingPointsRef = useRef<BreadcrumbPoint[]>([]);
 
+  const applyBootstrapToForm = useCallback((json: BootstrapData) => {
+    setData(json);
+    if (json.assigned_vehicle) {
+      setVehicleId((prev) => prev || json.assigned_vehicle!.id);
+      setOpeningOdo((prev) => prev || json.assigned_vehicle!.current_odometer_km);
+    }
+    if (json.active_shift) {
+      setStartOdo(json.active_shift.vehicle_current_odometer_km);
+      setClosingOdo(json.active_shift.vehicle_current_odometer_km);
+    }
+    if (json.active_trip) {
+      setEndOdo(json.active_trip.start_odometer_km);
+    }
+  }, []);
+
+  const refreshPendingCount = useCallback(async () => {
+    try {
+      const list = await listOutboxMutations();
+      setPendingCount(list.length);
+      return list.length;
+    } catch {
+      return 0;
+    }
+  }, []);
+
   const loadBootstrap = useCallback(async () => {
     setLoading(true);
     setError(null);
+    const queued = await refreshPendingCount();
+
+    // If offline or un-synced offline mutations exist, hydrate from cached local state first
+    if (typeof navigator !== "undefined" && (!navigator.onLine || queued > 0)) {
+      const cached = await getCachedValue<BootstrapData>(BOOTSTRAP_CACHE_KEY).catch(() => null);
+      if (cached) {
+        applyBootstrapToForm(cached);
+        setLoading(false);
+        if (!navigator.onLine) return;
+      }
+    }
+
     try {
       const res = await fetch("/api/v1/driver/bootstrap");
-      const json = await res.json();
+      if (res.status === 401 || res.status === 403) {
+        await clearOfflineData();
+        setPendingCount(0);
+        setError("Session expired or account locked. Local offline data cleared.");
+        return;
+      }
+      const json = (await res.json()) as BootstrapData & { error?: string };
       if (!res.ok) {
         setError(json.error || "Could not load driver state.");
         return;
       }
-      setData(json);
-      if (json.assigned_vehicle) {
-        setVehicleId((prev) => prev || json.assigned_vehicle.id);
-        setOpeningOdo((prev) => prev || json.assigned_vehicle.current_odometer_km);
+      await saveCachedValue(BOOTSTRAP_CACHE_KEY, json).catch(() => undefined);
+      applyBootstrapToForm(json);
+    } catch {
+      const cached = await getCachedValue<BootstrapData>(BOOTSTRAP_CACHE_KEY).catch(() => null);
+      if (cached) {
+        applyBootstrapToForm(cached);
+        setNotice("Offline mode: using saved campus locations and vehicle state.");
+      } else {
+        setError("Offline and no cached driver profile found yet. Connect once to initialize.");
       }
-      if (json.active_shift) {
-        setStartOdo(json.active_shift.vehicle_current_odometer_km);
-        setClosingOdo(json.active_shift.vehicle_current_odometer_km);
-      }
-      if (json.active_trip) {
-        setEndOdo(json.active_trip.start_odometer_km);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error loading driver data.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyBootstrapToForm, refreshPendingCount]);
+
+  const handleSyncNow = useCallback(async () => {
+    if (syncing) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError("Still offline. Saved entries will sync automatically once internet returns.");
+      return;
+    }
+    setSyncing(true);
+    setError(null);
+    try {
+      const summary = await flushOfflineOutbox();
+      setPendingCount(summary.remaining);
+      if (summary.lockedOut) {
+        setError(summary.errors[0] || "Account locked or session expired.");
+        return;
+      }
+      if (summary.synced > 0 || summary.duplicates > 0) {
+        setNotice(
+          `Synced ${summary.synced} offline ${summary.synced === 1 ? "entry" : "entries"}${
+            summary.duplicates > 0 ? ` (${summary.duplicates} already recorded)` : ""
+          }.`
+        );
+        await loadBootstrap();
+      }
+      if (summary.failed > 0) {
+        setError(summary.errors[0] || `${summary.failed} pending item(s) need attention.`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to sync right now.");
+    } finally {
+      setSyncing(false);
+    }
+  }, [loadBootstrap, syncing]);
 
   useEffect(() => {
-    loadBootstrap();
-  }, [loadBootstrap]);
+    if (typeof window === "undefined") return;
+    setIsOnline(navigator.onLine);
+
+    const onOnline = () => {
+      setIsOnline(true);
+      handleSyncNow();
+    };
+    const onOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+
+    (async () => {
+      const queued = await refreshPendingCount();
+      if (navigator.onLine && queued > 0) {
+        await handleSyncNow();
+      } else {
+        await loadBootstrap();
+      }
+    })();
+
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [handleSyncNow, loadBootstrap, refreshPendingCount]);
 
   // Best-effort foreground GPS breadcrumbs during an active trip
   useEffect(() => {
-    const activeTripId = data?.active_trip?.id;
-    if (!activeTripId || typeof navigator === "undefined" || !("geolocation" in navigator)) {
+    const activeTrip = data?.active_trip;
+    if (!activeTrip || typeof navigator === "undefined" || !("geolocation" in navigator)) {
       return;
     }
 
     const flushBreadcrumbs = async () => {
       if (pendingPointsRef.current.length === 0) return;
       const batch = pendingPointsRef.current.splice(0, 50);
+
+      if (!navigator.onLine || activeTrip.local_idempotency_key) {
+        const res = await enqueueOfflineMutation("TRIP_BREADCRUMBS", {
+          trip_id: activeTrip.local_idempotency_key ? undefined : activeTrip.id,
+          trip_idempotency_key: activeTrip.local_idempotency_key,
+          points: batch,
+        }).catch(() => null);
+        if (res) {
+          setPendingCount(res.pendingCount);
+          setBreadcrumbsSent((prev) => prev + batch.length);
+        }
+        return;
+      }
+
       try {
-        const res = await fetch(`/api/v1/trips/${activeTripId}/breadcrumbs`, {
+        const res = await fetch(`/api/v1/trips/${activeTrip.id}/breadcrumbs`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ points: batch }),
@@ -162,7 +286,12 @@ export function DriverConsole() {
           setBreadcrumbsSent((prev) => prev + (r.inserted || 0));
         }
       } catch {
-        // Best-effort foreground breadcrumbs; do not interrupt driver
+        // Queue for batch sync if network dropped mid-trip
+        const queued = await enqueueOfflineMutation("TRIP_BREADCRUMBS", {
+          trip_id: activeTrip.id,
+          points: batch,
+        }).catch(() => null);
+        if (queued) setPendingCount(queued.pendingCount);
       }
     };
 
@@ -177,9 +306,7 @@ export function DriverConsole() {
           recorded_at: new Date(pos.timestamp).toISOString(),
         });
       },
-      () => {
-        // Ignore silent GPS watch errors; checkpoints + odometer remain primary
-      },
+      () => undefined,
       { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 }
     );
 
@@ -189,7 +316,7 @@ export function DriverConsole() {
       window.clearInterval(intervalId);
       flushBreadcrumbs();
     };
-  }, [data?.active_trip?.id]);
+  }, [data?.active_trip]);
 
   function captureGpsCheckpoint(target: "start" | "end") {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
@@ -224,23 +351,68 @@ export function DriverConsole() {
     );
   }
 
+  async function persistOptimistic(next: BootstrapData) {
+    setData(next);
+    await saveCachedValue(BOOTSTRAP_CACHE_KEY, next).catch(() => undefined);
+  }
+
   async function handleCheckIn(e: React.FormEvent) {
     e.preventDefault();
+    if (!data) return;
     setBusy(true);
     setError(null);
     setNotice(null);
+
+    const key = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    const payload = {
+      idempotency_key: key,
+      vehicle_id: vehicleId,
+      opening_odometer_km: Number(openingOdo),
+      checklist_json: checklist,
+      condition_notes: conditionNotes || null,
+      client_occurred_at: nowIso,
+    };
+
+    const saveOfflineCheckIn = async () => {
+      const { pendingCount: nextCount } = await enqueueOfflineMutation("SHIFT_CHECK_IN", payload, {
+        idempotencyKey: key,
+        clientOccurredAt: nowIso,
+      });
+      setPendingCount(nextCount);
+      const v = data.available_vehicles.find((x) => x.id === vehicleId);
+      const optimisticShift: ActiveShift = {
+        id: `offline-shift-${key}`,
+        local_idempotency_key: key,
+        vehicle_id: vehicleId,
+        vehicle_registration: v?.registration_number || "Vehicle",
+        vehicle_make: v?.make || "",
+        vehicle_model: v?.model || "",
+        vehicle_current_odometer_km: String(openingOdo),
+        vehicle_odometer_status: v?.odometer_status || "working",
+        work_date: nowIso.slice(0, 10),
+        opening_odometer_km: String(openingOdo),
+        status: "open",
+        has_checklist_problem: Object.values(checklist).includes("problem"),
+        is_from_prior_day: false,
+        client_checked_in_at: nowIso,
+      };
+      await persistOptimistic({ ...data, active_shift: optimisticShift, active_trip: null, shift_trips: [] });
+      setStartOdo(String(openingOdo));
+      setClosingOdo(String(openingOdo));
+      setConditionNotes("");
+      setNotice("Check-in saved offline. Will sync automatically when internet returns.");
+    };
+
     try {
+      if (!navigator.onLine || pendingCount > 0) {
+        await saveOfflineCheckIn();
+        return;
+      }
       const res = await fetch("/api/v1/shifts/check-in", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idempotency_key: crypto.randomUUID(),
-          vehicle_id: vehicleId,
-          opening_odometer_km: Number(openingOdo),
-          checklist_json: checklist,
-          condition_notes: conditionNotes || null,
-          client_occurred_at: new Date().toISOString(),
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -254,24 +426,48 @@ export function DriverConsole() {
           : "Checked in for today."
       );
       await loadBootstrap();
+    } catch {
+      await saveOfflineCheckIn();
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleCheckOut(shiftId: string, odometerValue: string, markUnclosed = false) {
+  async function handleCheckOut(shift: ActiveShift, odometerValue: string, markUnclosed = false) {
+    if (!data) return;
     setBusy(true);
     setError(null);
     setNotice(null);
+
+    const key = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    const payload = {
+      shift_id: shift.local_idempotency_key ? undefined : shift.id,
+      shift_idempotency_key: shift.local_idempotency_key,
+      closing_odometer_km: markUnclosed ? null : Number(odometerValue),
+      mark_unclosed: markUnclosed,
+      client_occurred_at: nowIso,
+    };
+
+    const saveOfflineCheckOut = async () => {
+      const { pendingCount: nextCount } = await enqueueOfflineMutation("SHIFT_CHECK_OUT", payload, {
+        idempotencyKey: key,
+        clientOccurredAt: nowIso,
+      });
+      setPendingCount(nextCount);
+      await persistOptimistic({ ...data, active_shift: null, active_trip: null, shift_trips: [] });
+      setNotice("Check-out saved offline. Will sync automatically when internet returns.");
+    };
+
     try {
-      const res = await fetch(`/api/v1/shifts/${shiftId}/check-out`, {
+      if (!navigator.onLine || pendingCount > 0 || shift.local_idempotency_key) {
+        await saveOfflineCheckOut();
+        return;
+      }
+      const res = await fetch(`/api/v1/shifts/${shift.id}/check-out`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          closing_odometer_km: markUnclosed ? null : Number(odometerValue),
-          mark_unclosed: markUnclosed,
-          client_occurred_at: new Date().toISOString(),
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -284,6 +480,8 @@ export function DriverConsole() {
           : "Checked out for the day."
       );
       await loadBootstrap();
+    } catch {
+      await saveOfflineCheckOut();
     } finally {
       setBusy(false);
     }
@@ -295,22 +493,73 @@ export function DriverConsole() {
     setBusy(true);
     setError(null);
     setNotice(null);
+
+    const key = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    const matched = gpsFix
+      ? matchUhasLocation(gpsFix.lat, gpsFix.lng, data.uhas_locations)
+      : null;
+    const resolvedStartName =
+      matched?.placeName ||
+      startPlace.trim() ||
+      (gpsFix ? `GPS (${gpsFix.lat.toFixed(4)}, ${gpsFix.lng.toFixed(4)})` : "Unspecified start location");
+
+    const payload = {
+      idempotency_key: key,
+      shift_id: data.active_shift.local_idempotency_key ? undefined : data.active_shift.id,
+      shift_idempotency_key: data.active_shift.local_idempotency_key,
+      purpose,
+      start_odometer_km: Number(startOdo),
+      start_lat: gpsFix?.lat ?? null,
+      start_lng: gpsFix?.lng ?? null,
+      start_place_name: resolvedStartName,
+      passengers_summary: passengers || null,
+      notes: tripNotes || null,
+      client_started_at: nowIso,
+    };
+
+    const saveOfflineStart = async () => {
+      const { pendingCount: nextCount } = await enqueueOfflineMutation("TRIP_START", payload, {
+        idempotencyKey: key,
+        clientOccurredAt: nowIso,
+      });
+      setPendingCount(nextCount);
+      const optimisticTrip: TripRow = {
+        id: `offline-trip-${key}`,
+        local_idempotency_key: key,
+        purpose,
+        start_place_name: resolvedStartName,
+        end_place_name: null,
+        start_odometer_km: String(startOdo),
+        end_odometer_km: null,
+        gps_checkpoint_distance_km: null,
+        official_distance_km: null,
+        status: "in_progress",
+        client_started_at: nowIso,
+        client_ended_at: null,
+      };
+      await persistOptimistic({
+        ...data,
+        active_trip: optimisticTrip,
+        shift_trips: [optimisticTrip, ...data.shift_trips],
+      });
+      setEndOdo(String(startOdo));
+      setGpsFix(null);
+      setBreadcrumbsSent(0);
+      setPassengers("");
+      setTripNotes("");
+      setNotice(`Trip started offline from ${resolvedStartName}.`);
+    };
+
     try {
+      if (!navigator.onLine || pendingCount > 0 || data.active_shift.local_idempotency_key) {
+        await saveOfflineStart();
+        return;
+      }
       const res = await fetch("/api/v1/trips/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idempotency_key: crypto.randomUUID(),
-          shift_id: data.active_shift.id,
-          purpose,
-          start_odometer_km: Number(startOdo),
-          start_lat: gpsFix?.lat ?? null,
-          start_lng: gpsFix?.lng ?? null,
-          start_place_name: startPlace || null,
-          passengers_summary: passengers || null,
-          notes: tripNotes || null,
-          client_started_at: new Date().toISOString(),
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -323,6 +572,8 @@ export function DriverConsole() {
       setTripNotes("");
       setNotice(`Trip started from ${json.trip.start_place_name}.`);
       await loadBootstrap();
+    } catch {
+      await saveOfflineStart();
     } finally {
       setBusy(false);
     }
@@ -330,22 +581,75 @@ export function DriverConsole() {
 
   async function handleEndTrip(e: React.FormEvent) {
     e.preventDefault();
-    if (!data?.active_trip) return;
+    if (!data?.active_trip || !data.active_shift) return;
     setBusy(true);
     setError(null);
     setNotice(null);
+
+    const key = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    const matched = gpsFix ? matchUhasLocation(gpsFix.lat, gpsFix.lng, data.uhas_locations) : null;
+    const resolvedEndName =
+      matched?.placeName ||
+      endPlace.trim() ||
+      (gpsFix ? `GPS (${gpsFix.lat.toFixed(4)}, ${gpsFix.lng.toFixed(4)})` : "Unspecified destination");
+
+    const payload = {
+      trip_id: data.active_trip.local_idempotency_key ? undefined : data.active_trip.id,
+      trip_idempotency_key: data.active_trip.local_idempotency_key,
+      end_odometer_km: Number(endOdo),
+      end_lat: gpsFix?.lat ?? null,
+      end_lng: gpsFix?.lng ?? null,
+      end_place_name: resolvedEndName,
+      notes: endNotes || null,
+      client_ended_at: nowIso,
+    };
+
+    const saveOfflineEnd = async () => {
+      const { pendingCount: nextCount } = await enqueueOfflineMutation("TRIP_END", payload, {
+        idempotencyKey: key,
+        clientOccurredAt: nowIso,
+      });
+      setPendingCount(nextCount);
+      const distKm = Math.max(0, Number(endOdo) - Number(data.active_trip!.start_odometer_km)).toFixed(2);
+      const updatedTrips = data.shift_trips.map((t) =>
+        t.id === data.active_trip!.id
+          ? {
+              ...t,
+              end_place_name: resolvedEndName,
+              end_odometer_km: String(endOdo),
+              official_distance_km: distKm,
+              status: "completed",
+              client_ended_at: nowIso,
+            }
+          : t
+      );
+      await persistOptimistic({
+        ...data,
+        active_shift: {
+          ...data.active_shift!,
+          vehicle_current_odometer_km: String(endOdo),
+        },
+        active_trip: null,
+        shift_trips: updatedTrips,
+      });
+      setStartOdo(String(endOdo));
+      setClosingOdo(String(endOdo));
+      setGpsFix(null);
+      setEndPlace("");
+      setEndNotes("");
+      setNotice(`Trip ended offline (${distKm} km). Saved to sync queue.`);
+    };
+
     try {
+      if (!navigator.onLine || pendingCount > 0 || data.active_trip.local_idempotency_key) {
+        await saveOfflineEnd();
+        return;
+      }
       const res = await fetch(`/api/v1/trips/${data.active_trip.id}/end`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          end_odometer_km: Number(endOdo),
-          end_lat: gpsFix?.lat ?? null,
-          end_lng: gpsFix?.lng ?? null,
-          end_place_name: endPlace || null,
-          notes: endNotes || null,
-          client_ended_at: new Date().toISOString(),
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -361,6 +665,8 @@ export function DriverConsole() {
         }`
       );
       await loadBootstrap();
+    } catch {
+      await saveOfflineEnd();
     } finally {
       setBusy(false);
     }
@@ -386,6 +692,34 @@ export function DriverConsole() {
 
   return (
     <>
+      <div className="card" style={{ padding: "12px 16px" }}>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <div className="row">
+            <span className={isOnline ? "badge" : "badge badge-warn"}>
+              {isOnline ? "Online" : "Offline mode"}
+            </span>
+            {pendingCount > 0 ? (
+              <span className="muted" style={{ fontWeight: 600 }}>
+                Saved offline &middot; {pendingCount} pending sync
+              </span>
+            ) : (
+              <span className="muted">All entries synced</span>
+            )}
+          </div>
+          {pendingCount > 0 && (
+            <button
+              className="btn btn-secondary"
+              style={{ padding: "6px 12px", fontSize: "0.85rem" }}
+              type="button"
+              disabled={syncing || !isOnline}
+              onClick={handleSyncNow}
+            >
+              {syncing ? "Syncing..." : "Sync Now"}
+            </button>
+          )}
+        </div>
+      </div>
+
       {error && (
         <div className="card" style={{ borderColor: "#feb2b2", background: "#fff5f5" }}>
           <p className="error" style={{ margin: 0 }}>
@@ -419,7 +753,7 @@ export function DriverConsole() {
               className="btn"
               type="button"
               disabled={busy || !priorCloseOdo}
-              onClick={() => handleCheckOut(activeShift.id, priorCloseOdo, false)}
+              onClick={() => handleCheckOut(activeShift, priorCloseOdo, false)}
             >
               Close Prior Shift
             </button>
@@ -427,7 +761,7 @@ export function DriverConsole() {
               className="btn btn-secondary"
               type="button"
               disabled={busy}
-              onClick={() => handleCheckOut(activeShift.id, "", true)}
+              onClick={() => handleCheckOut(activeShift, "", true)}
             >
               Unknown Odometer (Notify Fleet Officer)
             </button>
@@ -707,7 +1041,7 @@ export function DriverConsole() {
                   className="btn btn-secondary btn-lg"
                   type="button"
                   disabled={busy || !closingOdo}
-                  onClick={() => handleCheckOut(activeShift.id, closingOdo, false)}
+                  onClick={() => handleCheckOut(activeShift, closingOdo, false)}
                 >
                   {busy ? "Checking out..." : "Check Out for Today"}
                 </button>

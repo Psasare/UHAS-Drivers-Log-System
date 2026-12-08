@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { clearOfflineData } from "@/lib/offline/db";
 
 export function SignOutButton() {
   const router = useRouter();
@@ -11,6 +12,7 @@ export function SignOutButton() {
   async function handleSignOut() {
     setPending(true);
     try {
+      await clearOfflineData();
       await authClient.signOut();
       router.push("/auth/sign-in");
       router.refresh();
