@@ -17,7 +17,7 @@ export async function GET() {
 
     return NextResponse.json({
       ok: true,
-      branch: env.branch?.name ?? "production",
+      branch: process.env.NEON_BRANCH ?? "production",
       database: rows[0],
       authConfigured: Boolean(env.auth.baseUrl && env.auth.jwksUrl),
     });

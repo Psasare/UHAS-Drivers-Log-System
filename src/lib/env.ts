@@ -2,9 +2,12 @@ import { parseEnv } from "@neon/env";
 import neonConfig from "../../neon";
 
 export function getNeonEnv() {
-  return parseEnv(neonConfig, {
-    require: ["postgres.databaseUrl", "postgres.databaseUrlUnpooled", "auth.baseUrl", "auth.jwksUrl"],
-  });
+  return parseEnv(neonConfig, [
+    "DATABASE_URL",
+    "DATABASE_URL_UNPOOLED",
+    "NEON_AUTH_BASE_URL",
+    "NEON_AUTH_JWKS_URL",
+  ] as const);
 }
 
 export function getAuthCookieSecret(): string {
