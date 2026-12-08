@@ -5,7 +5,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Organizational structure and users
 
-CREATE TABLE departments (
+CREATE TABLE IF NOT EXISTS departments (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name            VARCHAR(160) NOT NULL,
     org_type        VARCHAR(32) NOT NULL
@@ -16,19 +16,20 @@ CREATE TABLE departments (
     archived_at     TIMESTAMPTZ
 );
 
-CREATE INDEX idx_departments_active ON departments(org_type, name) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_departments_active ON departments(org_type, name) WHERE archived_at IS NULL;
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    auth_user_id            TEXT UNIQUE,
     staff_id                VARCHAR(64) UNIQUE,
-    phone_number            VARCHAR(32) NOT NULL UNIQUE,
+    phone_number            VARCHAR(32) UNIQUE,
     email                   VARCHAR(255) UNIQUE,
     full_name               VARCHAR(160) NOT NULL,
     gender                  VARCHAR(24) CHECK (gender IN ('male', 'female', 'other', 'prefer_not_to_say')),
-    role                    VARCHAR(32) NOT NULL
+    role                    VARCHAR(32) NOT NULL DEFAULT 'driver'
                             CHECK (role IN ('driver', 'fleet_officer', 'department_head', 'management_auditor', 'it_admin')),
     department_id           UUID REFERENCES departments(id),
-    password_hash           TEXT NOT NULL,
+    password_hash           TEXT,
     must_change_password    BOOLEAN NOT NULL DEFAULT FALSE,
     failed_login_attempts   INTEGER NOT NULL DEFAULT 0,
     locked_until            TIMESTAMPTZ,
@@ -40,10 +41,10 @@ CREATE TABLE users (
     archived_at             TIMESTAMPTZ
 );
 
-CREATE INDEX idx_users_department ON users(department_id) WHERE archived_at IS NULL;
-CREATE INDEX idx_users_role ON users(role) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_users_department ON users(department_id) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_users_role ON users(role) WHERE archived_at IS NULL;
 
-CREATE TABLE driver_profiles (
+CREATE TABLE IF NOT EXISTS driver_profiles (
     user_id             UUID PRIMARY KEY REFERENCES users(id),
     license_number      VARCHAR(64) NOT NULL UNIQUE,
     license_class       VARCHAR(32) NOT NULL,
@@ -53,9 +54,9 @@ CREATE TABLE driver_profiles (
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_driver_profiles_license_expiry ON driver_profiles(license_expiry_date);
+CREATE INDEX IF NOT EXISTS idx_driver_profiles_license_expiry ON driver_profiles(license_expiry_date);
 
-CREATE TABLE sessions (
+CREATE TABLE IF NOT EXISTS sessions (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id             UUID NOT NULL REFERENCES users(id),
     refresh_token_hash  TEXT NOT NULL UNIQUE,
@@ -65,10 +66,10 @@ CREATE TABLE sessions (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_sessions_user_active ON sessions(user_id) WHERE revoked_at IS NULL;
-CREATE INDEX idx_sessions_expires_at ON sessions(expires_at) WHERE revoked_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_sessions_user_active ON sessions(user_id) WHERE revoked_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at) WHERE revoked_at IS NULL;
 
-CREATE TABLE push_subscriptions (
+CREATE TABLE IF NOT EXISTS push_subscriptions (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id     UUID NOT NULL REFERENCES users(id),
     endpoint    TEXT NOT NULL UNIQUE,
@@ -77,11 +78,11 @@ CREATE TABLE push_subscriptions (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_push_subscriptions_user ON push_subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
 
 -- Fleet and named campus locations
 
-CREATE TABLE vehicles (
+CREATE TABLE IF NOT EXISTS vehicles (
     id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     registration_number         VARCHAR(32) NOT NULL UNIQUE,
     chassis_number              VARCHAR(64) NOT NULL UNIQUE,
@@ -113,14 +114,14 @@ CREATE TABLE vehicles (
     )
 );
 
-CREATE INDEX idx_vehicles_assigned_driver ON vehicles(assigned_driver_id) WHERE archived_at IS NULL;
-CREATE INDEX idx_vehicles_assigned_dept ON vehicles(assigned_department_id) WHERE archived_at IS NULL;
-CREATE INDEX idx_vehicles_service_due ON vehicles(next_service_due_date) WHERE archived_at IS NULL AND next_service_due_date IS NOT NULL;
-CREATE INDEX idx_vehicles_service_due_km ON vehicles(next_service_due_km) WHERE archived_at IS NULL AND next_service_due_km IS NOT NULL;
-CREATE INDEX idx_vehicles_insurance_expiry ON vehicles(insurance_expiry_date) WHERE archived_at IS NULL AND insurance_expiry_date IS NOT NULL;
-CREATE INDEX idx_vehicles_roadworthy_expiry ON vehicles(roadworthiness_expiry_date) WHERE archived_at IS NULL AND roadworthiness_expiry_date IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_vehicles_assigned_driver ON vehicles(assigned_driver_id) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_vehicles_assigned_dept ON vehicles(assigned_department_id) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_vehicles_service_due ON vehicles(next_service_due_date) WHERE archived_at IS NULL AND next_service_due_date IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_vehicles_service_due_km ON vehicles(next_service_due_km) WHERE archived_at IS NULL AND next_service_due_km IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_vehicles_insurance_expiry ON vehicles(insurance_expiry_date) WHERE archived_at IS NULL AND insurance_expiry_date IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_vehicles_roadworthy_expiry ON vehicles(roadworthiness_expiry_date) WHERE archived_at IS NULL AND roadworthiness_expiry_date IS NOT NULL;
 
-CREATE TABLE uhas_locations (
+CREATE TABLE IF NOT EXISTS uhas_locations (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name            VARCHAR(120) NOT NULL UNIQUE,
     category        VARCHAR(48) NOT NULL DEFAULT 'campus'
@@ -134,11 +135,11 @@ CREATE TABLE uhas_locations (
     archived_at     TIMESTAMPTZ
 );
 
-CREATE INDEX idx_locations_active ON uhas_locations(category, name) WHERE is_active = TRUE AND archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_locations_active ON uhas_locations(category, name) WHERE is_active = TRUE AND archived_at IS NULL;
 
 -- Daily activity: shifts, checklists, and trips
 
-CREATE TABLE daily_shifts (
+CREATE TABLE IF NOT EXISTS daily_shifts (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     idempotency_key         UUID NOT NULL UNIQUE,
     driver_id               UUID NOT NULL REFERENCES users(id),
@@ -162,16 +163,16 @@ CREATE TABLE daily_shifts (
     archived_at             TIMESTAMPTZ
 );
 
-CREATE INDEX idx_shifts_driver_date ON daily_shifts(driver_id, work_date DESC) WHERE archived_at IS NULL;
-CREATE INDEX idx_shifts_vehicle_status ON daily_shifts(vehicle_id, status) WHERE archived_at IS NULL;
-CREATE INDEX idx_shifts_dept_date ON daily_shifts(department_id_snapshot, work_date DESC) WHERE archived_at IS NULL;
-CREATE INDEX idx_shifts_open_work_date ON daily_shifts(work_date, driver_id) WHERE status = 'open' AND archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_shifts_driver_date ON daily_shifts(driver_id, work_date DESC) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_shifts_vehicle_status ON daily_shifts(vehicle_id, status) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_shifts_dept_date ON daily_shifts(department_id_snapshot, work_date DESC) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_shifts_open_work_date ON daily_shifts(work_date, driver_id) WHERE status = 'open' AND archived_at IS NULL;
 
 -- Prevent a driver or vehicle from holding two concurrent open shifts during offline sync races
-CREATE UNIQUE INDEX uq_shifts_one_open_per_driver ON daily_shifts(driver_id) WHERE status = 'open' AND archived_at IS NULL;
-CREATE UNIQUE INDEX uq_shifts_one_open_per_vehicle ON daily_shifts(vehicle_id) WHERE status = 'open' AND archived_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_shifts_one_open_per_driver ON daily_shifts(driver_id) WHERE status = 'open' AND archived_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_shifts_one_open_per_vehicle ON daily_shifts(vehicle_id) WHERE status = 'open' AND archived_at IS NULL;
 
-CREATE TABLE trips (
+CREATE TABLE IF NOT EXISTS trips (
     id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     idempotency_key             UUID NOT NULL UNIQUE,
     shift_id                    UUID NOT NULL REFERENCES daily_shifts(id),
@@ -204,15 +205,15 @@ CREATE TABLE trips (
     archived_at                 TIMESTAMPTZ
 );
 
-CREATE INDEX idx_trips_shift ON trips(shift_id) WHERE archived_at IS NULL;
-CREATE INDEX idx_trips_driver_started ON trips(driver_id, client_started_at DESC) WHERE archived_at IS NULL;
-CREATE INDEX idx_trips_vehicle_started ON trips(vehicle_id, client_started_at DESC) WHERE archived_at IS NULL;
-CREATE INDEX idx_trips_dept_started ON trips(department_id_snapshot, client_started_at DESC) WHERE archived_at IS NULL;
-CREATE INDEX idx_trips_active_driver ON trips(driver_id) WHERE status = 'in_progress' AND archived_at IS NULL;
-CREATE INDEX idx_trips_completed_dept_time ON trips(department_id_snapshot, client_started_at DESC) WHERE status = 'completed' AND archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_trips_shift ON trips(shift_id) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_trips_driver_started ON trips(driver_id, client_started_at DESC) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_trips_vehicle_started ON trips(vehicle_id, client_started_at DESC) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_trips_dept_started ON trips(department_id_snapshot, client_started_at DESC) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_trips_active_driver ON trips(driver_id) WHERE status = 'in_progress' AND archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_trips_completed_dept_time ON trips(department_id_snapshot, client_started_at DESC) WHERE status = 'completed' AND archived_at IS NULL;
 
 -- Best-effort foreground GPS points; subject to retention purge (e.g. 12 months)
-CREATE TABLE trip_breadcrumbs (
+CREATE TABLE IF NOT EXISTS trip_breadcrumbs (
     id              BIGSERIAL PRIMARY KEY,
     trip_id         UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
     latitude        DOUBLE PRECISION NOT NULL,
@@ -222,12 +223,12 @@ CREATE TABLE trip_breadcrumbs (
     recorded_at     TIMESTAMPTZ NOT NULL
 );
 
-CREATE INDEX idx_breadcrumbs_trip_time ON trip_breadcrumbs(trip_id, recorded_at);
-CREATE INDEX idx_breadcrumbs_retention ON trip_breadcrumbs(recorded_at);
+CREATE INDEX IF NOT EXISTS idx_breadcrumbs_trip_time ON trip_breadcrumbs(trip_id, recorded_at);
+CREATE INDEX IF NOT EXISTS idx_breadcrumbs_retention ON trip_breadcrumbs(recorded_at);
 
 -- Fuel and maintenance records
 
-CREATE TABLE fuel_entries (
+CREATE TABLE IF NOT EXISTS fuel_entries (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     idempotency_key         UUID NOT NULL UNIQUE,
     driver_id               UUID NOT NULL REFERENCES users(id),
@@ -258,15 +259,15 @@ CREATE TABLE fuel_entries (
     archived_at             TIMESTAMPTZ
 );
 
-CREATE INDEX idx_fuel_vehicle_time ON fuel_entries(vehicle_id, client_occurred_at DESC) WHERE archived_at IS NULL;
-CREATE INDEX idx_fuel_driver_time ON fuel_entries(driver_id, client_occurred_at DESC) WHERE archived_at IS NULL;
-CREATE INDEX idx_fuel_status ON fuel_entries(approval_status) WHERE archived_at IS NULL;
-CREATE INDEX idx_fuel_dept_time ON fuel_entries(department_id_snapshot, client_occurred_at DESC) WHERE archived_at IS NULL;
-CREATE INDEX idx_fuel_approved_dept_time ON fuel_entries(department_id_snapshot, client_occurred_at DESC) WHERE approval_status = 'approved' AND archived_at IS NULL;
-CREATE INDEX idx_fuel_vehicle_full_tank_time ON fuel_entries(vehicle_id, client_occurred_at DESC)
+CREATE INDEX IF NOT EXISTS idx_fuel_vehicle_time ON fuel_entries(vehicle_id, client_occurred_at DESC) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_fuel_driver_time ON fuel_entries(driver_id, client_occurred_at DESC) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_fuel_status ON fuel_entries(approval_status) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_fuel_dept_time ON fuel_entries(department_id_snapshot, client_occurred_at DESC) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_fuel_approved_dept_time ON fuel_entries(department_id_snapshot, client_occurred_at DESC) WHERE approval_status = 'approved' AND archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_fuel_vehicle_full_tank_time ON fuel_entries(vehicle_id, client_occurred_at DESC)
     WHERE is_full_tank = TRUE AND approval_status IN ('submitted', 'approved') AND archived_at IS NULL;
 
-CREATE TABLE maintenance_entries (
+CREATE TABLE IF NOT EXISTS maintenance_entries (
     id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     idempotency_key             UUID NOT NULL UNIQUE,
     vehicle_id                  UUID NOT NULL REFERENCES vehicles(id),
@@ -294,15 +295,15 @@ CREATE TABLE maintenance_entries (
     archived_at                 TIMESTAMPTZ
 );
 
-CREATE INDEX idx_maint_vehicle_time ON maintenance_entries(vehicle_id, client_occurred_at DESC) WHERE archived_at IS NULL;
-CREATE INDEX idx_maint_dept_time ON maintenance_entries(department_id_snapshot, client_occurred_at DESC) WHERE archived_at IS NULL;
-CREATE INDEX idx_maint_driver_time ON maintenance_entries(reported_by_driver_id, client_occurred_at DESC)
+CREATE INDEX IF NOT EXISTS idx_maint_vehicle_time ON maintenance_entries(vehicle_id, client_occurred_at DESC) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_maint_dept_time ON maintenance_entries(department_id_snapshot, client_occurred_at DESC) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_maint_driver_time ON maintenance_entries(reported_by_driver_id, client_occurred_at DESC)
     WHERE reported_by_driver_id IS NOT NULL AND archived_at IS NULL;
-CREATE INDEX idx_maint_status ON maintenance_entries(approval_status) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_maint_status ON maintenance_entries(approval_status) WHERE archived_at IS NULL;
 
 -- Anomalies, alerts, and append-only audit trail
 
-CREATE TABLE anomaly_flags (
+CREATE TABLE IF NOT EXISTS anomaly_flags (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id          UUID NOT NULL REFERENCES vehicles(id),
     driver_id           UUID REFERENCES users(id),
@@ -327,13 +328,13 @@ CREATE TABLE anomaly_flags (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_anomalies_status ON anomaly_flags(status, created_at DESC);
-CREATE INDEX idx_anomalies_vehicle ON anomaly_flags(vehicle_id, created_at DESC);
-CREATE INDEX idx_anomalies_driver ON anomaly_flags(driver_id, created_at DESC) WHERE driver_id IS NOT NULL;
-CREATE INDEX idx_anomalies_fuel_entry ON anomaly_flags(fuel_entry_id) WHERE fuel_entry_id IS NOT NULL;
-CREATE INDEX idx_anomalies_trip ON anomaly_flags(trip_id) WHERE trip_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_anomalies_status ON anomaly_flags(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_anomalies_vehicle ON anomaly_flags(vehicle_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_anomalies_driver ON anomaly_flags(driver_id, created_at DESC) WHERE driver_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_anomalies_fuel_entry ON anomaly_flags(fuel_entry_id) WHERE fuel_entry_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_anomalies_trip ON anomaly_flags(trip_id) WHERE trip_id IS NOT NULL;
 
-CREATE TABLE alerts (
+CREATE TABLE IF NOT EXISTS alerts (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     target_role         VARCHAR(32),
     target_user_id      UUID REFERENCES users(id),
@@ -359,11 +360,11 @@ CREATE TABLE alerts (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_alerts_target_unread ON alerts(target_user_id, is_read, created_at DESC) WHERE target_user_id IS NOT NULL;
-CREATE INDEX idx_alerts_role_unread ON alerts(target_role, is_read, created_at DESC) WHERE target_role IS NOT NULL;
-CREATE INDEX idx_alerts_dept_unread ON alerts(department_id, is_read, created_at DESC) WHERE department_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_alerts_target_unread ON alerts(target_user_id, is_read, created_at DESC) WHERE target_user_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_alerts_role_unread ON alerts(target_role, is_read, created_at DESC) WHERE target_role IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_alerts_dept_unread ON alerts(department_id, is_read, created_at DESC) WHERE department_id IS NOT NULL;
 
-CREATE TABLE audit_logs (
+CREATE TABLE IF NOT EXISTS audit_logs (
     id          BIGSERIAL PRIMARY KEY,
     actor_id    UUID REFERENCES users(id),
     actor_role  VARCHAR(32),
@@ -377,10 +378,10 @@ CREATE TABLE audit_logs (
     occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_audit_entity ON audit_logs(entity_type, entity_id, occurred_at DESC);
-CREATE INDEX idx_audit_actor ON audit_logs(actor_id, occurred_at DESC);
-CREATE INDEX idx_audit_occurred ON audit_logs(occurred_at DESC);
-CREATE INDEX idx_audit_action_time ON audit_logs(action, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_logs(entity_type, entity_id, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_actor ON audit_logs(actor_id, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_occurred ON audit_logs(occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_action_time ON audit_logs(action, occurred_at DESC);
 
 -- Enforce append-only immutability on audit_logs at the database layer
 CREATE OR REPLACE FUNCTION prevent_audit_log_mutation()
@@ -390,6 +391,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trg_audit_logs_no_update ON audit_logs;
 CREATE TRIGGER trg_audit_logs_no_update
     BEFORE UPDATE OR DELETE ON audit_logs
     FOR EACH ROW EXECUTE FUNCTION prevent_audit_log_mutation();
