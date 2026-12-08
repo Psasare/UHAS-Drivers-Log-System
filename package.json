@@ -1,6 +1,11 @@
 {
   "dependencies": {
+    "@neon/auth": "^0.8.2",
     "@neon/config": "^1.14.18",
-    "@neon/env": "^2.1.21"
+    "@neon/env": "^2.1.21",
+    "next": "^16.5.1",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
