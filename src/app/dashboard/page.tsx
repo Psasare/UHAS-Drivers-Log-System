@@ -57,8 +57,11 @@ export default async function DashboardPage() {
             </p>
           </div>
           <div className="row">
+            <Link className="btn" href="/driver">
+              Driver Console
+            </Link>
             {fleetUser.role !== "driver" && (
-              <Link className="btn" href="/admin/vehicles">
+              <Link className="btn btn-secondary" href="/admin/vehicles">
                 Fleet Admin
               </Link>
             )}

@@ -217,3 +217,62 @@ th {
   background: #f0f4f8;
   text-decoration: none;
 }
+
+.btn-lg {
+  width: 100%;
+  padding: 14px 18px;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.checklist-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.checklist-toggle {
+  display: flex;
+  gap: 8px;
+}
+
+.toggle-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle-btn.active-ok {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.toggle-btn.active-problem {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.alert-banner {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.gps-box {
+  background: #f0f9f5;
+  border: 1px solid #b7e4c7;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 14px;
+}

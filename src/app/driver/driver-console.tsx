@@ -1,0 +1,757 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { matchUhasLocation, type BreadcrumbPoint, type GeoLocationRecord } from "@/lib/geo";
+
+interface VehicleOption {
+  id: string;
+  registration_number: string;
+  make: string;
+  model: string;
+  current_odometer_km: string;
+  odometer_status: string;
+}
+
+interface ActiveShift {
+  id: string;
+  vehicle_id: string;
+  vehicle_registration: string;
+  vehicle_make: string;
+  vehicle_model: string;
+  vehicle_current_odometer_km: string;
+  vehicle_odometer_status: string;
+  work_date: string;
+  opening_odometer_km: string;
+  status: string;
+  has_checklist_problem: boolean;
+  is_from_prior_day: boolean;
+  client_checked_in_at: string;
+}
+
+interface TripRow {
+  id: string;
+  purpose: string;
+  start_place_name: string;
+  end_place_name: string | null;
+  start_odometer_km: string;
+  end_odometer_km: string | null;
+  gps_checkpoint_distance_km: string | null;
+  official_distance_km: string | null;
+  status: string;
+  client_started_at: string;
+  client_ended_at: string | null;
+}
+
+interface BootstrapData {
+  today: string;
+  assigned_vehicle: VehicleOption | null;
+  available_vehicles: VehicleOption[];
+  active_shift: ActiveShift | null;
+  active_trip: TripRow | null;
+  shift_trips: TripRow[];
+  uhas_locations: GeoLocationRecord[];
+  trip_purposes: { value: string; label: string }[];
+}
+
+const CHECKLIST_LABELS: { key: string; label: string }[] = [
+  { key: "tyres", label: "Tyres" },
+  { key: "lights", label: "Lights & Indicators" },
+  { key: "oil", label: "Engine Oil & Fluids" },
+  { key: "brakes", label: "Brakes" },
+  { key: "warning_lights", label: "Dashboard Warning Lights" },
+  { key: "body_damage", label: "Body & Windscreen" },
+];
+
+interface GpsFix {
+  lat: number;
+  lng: number;
+  accuracy: number;
+  matchedPlace: string | null;
+}
+
+export function DriverConsole() {
+  const [data, setData] = useState<BootstrapData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Check-in form state
+  const [vehicleId, setVehicleId] = useState("");
+  const [openingOdo, setOpeningOdo] = useState("");
+  const [checklist, setChecklist] = useState<Record<string, "ok" | "problem">>({
+    tyres: "ok",
+    lights: "ok",
+    oil: "ok",
+    brakes: "ok",
+    warning_lights: "ok",
+    body_damage: "ok",
+  });
+  const [conditionNotes, setConditionNotes] = useState("");
+
+  // Start / End trip state
+  const [purpose, setPurpose] = useState("staff_transport");
+  const [startOdo, setStartOdo] = useState("");
+  const [startPlace, setStartPlace] = useState("");
+  const [passengers, setPassengers] = useState("");
+  const [tripNotes, setTripNotes] = useState("");
+  const [endOdo, setEndOdo] = useState("");
+  const [endPlace, setEndPlace] = useState("");
+  const [endNotes, setEndNotes] = useState("");
+  const [gpsFix, setGpsFix] = useState<GpsFix | null>(null);
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const [breadcrumbsSent, setBreadcrumbsSent] = useState(0);
+
+  // Check-out state
+  const [closingOdo, setClosingOdo] = useState("");
+  const [priorCloseOdo, setPriorCloseOdo] = useState("");
+
+  const pendingPointsRef = useRef<BreadcrumbPoint[]>([]);
+
+  const loadBootstrap = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/driver/bootstrap");
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Could not load driver state.");
+        return;
+      }
+      setData(json);
+      if (json.assigned_vehicle) {
+        setVehicleId((prev) => prev || json.assigned_vehicle.id);
+        setOpeningOdo((prev) => prev || json.assigned_vehicle.current_odometer_km);
+      }
+      if (json.active_shift) {
+        setStartOdo(json.active_shift.vehicle_current_odometer_km);
+        setClosingOdo(json.active_shift.vehicle_current_odometer_km);
+      }
+      if (json.active_trip) {
+        setEndOdo(json.active_trip.start_odometer_km);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error loading driver data.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBootstrap();
+  }, [loadBootstrap]);
+
+  // Best-effort foreground GPS breadcrumbs during an active trip
+  useEffect(() => {
+    const activeTripId = data?.active_trip?.id;
+    if (!activeTripId || typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      return;
+    }
+
+    const flushBreadcrumbs = async () => {
+      if (pendingPointsRef.current.length === 0) return;
+      const batch = pendingPointsRef.current.splice(0, 50);
+      try {
+        const res = await fetch(`/api/v1/trips/${activeTripId}/breadcrumbs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ points: batch }),
+        });
+        if (res.ok) {
+          const r = await res.json();
+          setBreadcrumbsSent((prev) => prev + (r.inserted || 0));
+        }
+      } catch {
+        // Best-effort foreground breadcrumbs; do not interrupt driver
+      }
+    };
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (pos.coords.accuracy > 50) return;
+        pendingPointsRef.current.push({
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy_meters: pos.coords.accuracy,
+          speed_mps: pos.coords.speed,
+          recorded_at: new Date(pos.timestamp).toISOString(),
+        });
+      },
+      () => {
+        // Ignore silent GPS watch errors; checkpoints + odometer remain primary
+      },
+      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 }
+    );
+
+    const intervalId = window.setInterval(flushBreadcrumbs, 25_000);
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+      window.clearInterval(intervalId);
+      flushBreadcrumbs();
+    };
+  }, [data?.active_trip?.id]);
+
+  function captureGpsCheckpoint(target: "start" | "end") {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setError("GPS is not supported in this browser. Enter the place name manually.");
+      return;
+    }
+    setGpsBusy(true);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const matched = data
+          ? matchUhasLocation(pos.coords.latitude, pos.coords.longitude, data.uhas_locations)
+          : null;
+        const fix: GpsFix = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: Math.round(pos.coords.accuracy),
+          matchedPlace: matched?.placeName ?? null,
+        };
+        setGpsFix(fix);
+        if (matched?.placeName) {
+          if (target === "start") setStartPlace(matched.placeName);
+          else setEndPlace(matched.placeName);
+        }
+        setGpsBusy(false);
+      },
+      (geoErr) => {
+        setError(`GPS unavailable (${geoErr.message}). You can still type the place name manually.`);
+        setGpsBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 15_000 }
+    );
+  }
+
+  async function handleCheckIn(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/v1/shifts/check-in", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idempotency_key: crypto.randomUUID(),
+          vehicle_id: vehicleId,
+          opening_odometer_km: Number(openingOdo),
+          checklist_json: checklist,
+          condition_notes: conditionNotes || null,
+          client_occurred_at: new Date().toISOString(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Check-in failed.");
+        return;
+      }
+      setConditionNotes("");
+      setNotice(
+        json.issue_report
+          ? "Checked in! A maintenance issue report was sent to the Fleet Officer."
+          : "Checked in for today."
+      );
+      await loadBootstrap();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCheckOut(shiftId: string, odometerValue: string, markUnclosed = false) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/v1/shifts/${shiftId}/check-out`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          closing_odometer_km: markUnclosed ? null : Number(odometerValue),
+          mark_unclosed: markUnclosed,
+          client_occurred_at: new Date().toISOString(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Check-out failed.");
+        return;
+      }
+      setNotice(
+        markUnclosed
+          ? "Previous shift flagged for the Fleet Officer. You can now check in for today."
+          : "Checked out for the day."
+      );
+      await loadBootstrap();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleStartTrip(e: React.FormEvent) {
+    e.preventDefault();
+    if (!data?.active_shift) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/v1/trips/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idempotency_key: crypto.randomUUID(),
+          shift_id: data.active_shift.id,
+          purpose,
+          start_odometer_km: Number(startOdo),
+          start_lat: gpsFix?.lat ?? null,
+          start_lng: gpsFix?.lng ?? null,
+          start_place_name: startPlace || null,
+          passengers_summary: passengers || null,
+          notes: tripNotes || null,
+          client_started_at: new Date().toISOString(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Could not start trip.");
+        return;
+      }
+      setGpsFix(null);
+      setBreadcrumbsSent(0);
+      setPassengers("");
+      setTripNotes("");
+      setNotice(`Trip started from ${json.trip.start_place_name}.`);
+      await loadBootstrap();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleEndTrip(e: React.FormEvent) {
+    e.preventDefault();
+    if (!data?.active_trip) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/v1/trips/${data.active_trip.id}/end`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          end_odometer_km: Number(endOdo),
+          end_lat: gpsFix?.lat ?? null,
+          end_lng: gpsFix?.lng ?? null,
+          end_place_name: endPlace || null,
+          notes: endNotes || null,
+          client_ended_at: new Date().toISOString(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Could not end trip.");
+        return;
+      }
+      setGpsFix(null);
+      setEndPlace("");
+      setEndNotes("");
+      setNotice(
+        `Trip completed (${json.trip.official_distance_km} km)${
+          json.anomaly_raised ? " — flagged for distance review." : "."
+        }`
+      );
+      await loadBootstrap();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading) {
+    return <div className="card muted">Loading driver workspace...</div>;
+  }
+
+  if (!data) {
+    return (
+      <div className="card">
+        <p className="error">{error || "Unable to load driver workspace."}</p>
+        <button className="btn" type="button" onClick={loadBootstrap}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  const activeShift = data.active_shift;
+  const activeTrip = data.active_trip;
+
+  return (
+    <>
+      {error && (
+        <div className="card" style={{ borderColor: "#feb2b2", background: "#fff5f5" }}>
+          <p className="error" style={{ margin: 0 }}>
+            {error}
+          </p>
+        </div>
+      )}
+      {notice && (
+        <div className="card" style={{ borderColor: "#b7e4c7", background: "#f0f9f5" }}>
+          <p style={{ margin: 0, color: "var(--primary)", fontWeight: 600 }}>{notice}</p>
+        </div>
+      )}
+
+      {activeShift?.is_from_prior_day && (
+        <div className="alert-banner">
+          <strong>Unclosed shift from {activeShift.work_date}</strong> ({activeShift.vehicle_registration}).
+          Close yesterday&apos;s shift before checking in for today:
+          <div className="field" style={{ marginTop: 10 }}>
+            <label htmlFor="prior-odo">Closing Odometer (km)</label>
+            <input
+              id="prior-odo"
+              type="number"
+              step="0.1"
+              value={priorCloseOdo}
+              onChange={(e) => setPriorCloseOdo(e.target.value)}
+              placeholder={`>= ${activeShift.opening_odometer_km}`}
+            />
+          </div>
+          <div className="row">
+            <button
+              className="btn"
+              type="button"
+              disabled={busy || !priorCloseOdo}
+              onClick={() => handleCheckOut(activeShift.id, priorCloseOdo, false)}
+            >
+              Close Prior Shift
+            </button>
+            <button
+              className="btn btn-secondary"
+              type="button"
+              disabled={busy}
+              onClick={() => handleCheckOut(activeShift.id, "", true)}
+            >
+              Unknown Odometer (Notify Fleet Officer)
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!activeShift && (
+        <div className="card">
+          <h2 style={{ marginTop: 0 }}>1. Start-of-Day Check-In</h2>
+          {data.available_vehicles.length === 0 ? (
+            <p className="muted">
+              No vehicle is assigned to your account or department yet. Ask the Fleet Officer to register and assign a
+              vehicle in Fleet Admin.
+            </p>
+          ) : (
+            <form onSubmit={handleCheckIn}>
+              <div className="field">
+                <label htmlFor="ci-veh">Vehicle</label>
+                <select
+                  id="ci-veh"
+                  required
+                  value={vehicleId}
+                  onChange={(e) => {
+                    setVehicleId(e.target.value);
+                    const v = data.available_vehicles.find((x) => x.id === e.target.value);
+                    if (v) setOpeningOdo(v.current_odometer_km);
+                  }}
+                >
+                  {data.available_vehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.registration_number} — {v.make} {v.model} ({v.current_odometer_km} km)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="field">
+                <label htmlFor="ci-odo">Opening Odometer (km)</label>
+                <input
+                  id="ci-odo"
+                  type="number"
+                  step="0.1"
+                  required
+                  value={openingOdo}
+                  onChange={(e) => setOpeningOdo(e.target.value)}
+                />
+              </div>
+
+              <h3 style={{ marginBottom: 4 }}>30-Second Pre-Trip Checklist</h3>
+              <p className="muted" style={{ marginTop: 0 }}>
+                Marking any item as Problem automatically alerts the Fleet Officer.
+              </p>
+
+              <div style={{ marginBottom: 14 }}>
+                {CHECKLIST_LABELS.map((item) => {
+                  const val = checklist[item.key] || "ok";
+                  return (
+                    <div key={item.key} className="checklist-row">
+                      <span>{item.label}</span>
+                      <div className="checklist-toggle">
+                        <button
+                          type="button"
+                          className={`toggle-btn ${val === "ok" ? "active-ok" : ""}`}
+                          onClick={() => setChecklist((prev) => ({ ...prev, [item.key]: "ok" }))}
+                        >
+                          OK
+                        </button>
+                        <button
+                          type="button"
+                          className={`toggle-btn ${val === "problem" ? "active-problem" : ""}`}
+                          onClick={() => setChecklist((prev) => ({ ...prev, [item.key]: "problem" }))}
+                        >
+                          Problem
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="field">
+                <label htmlFor="ci-notes">Condition Notes (optional)</label>
+                <input
+                  id="ci-notes"
+                  placeholder="e.g., Rear left tyre low pressure"
+                  value={conditionNotes}
+                  onChange={(e) => setConditionNotes(e.target.value)}
+                />
+              </div>
+
+              <button className="btn btn-lg" type="submit" disabled={busy}>
+                {busy ? "Checking in..." : "Check In for Today"}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {activeShift && !activeShift.is_from_prior_day && (
+        <>
+          <div className="card">
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <div>
+                <span className="badge">Checked In · {activeShift.work_date}</span>
+                <h2 style={{ margin: "8px 0 4px" }}>
+                  {activeShift.vehicle_registration} ({activeShift.vehicle_make} {activeShift.vehicle_model})
+                </h2>
+                <p className="muted" style={{ margin: 0 }}>
+                  Opening odometer: <strong>{activeShift.opening_odometer_km} km</strong> &middot; Current:{" "}
+                  <strong>{activeShift.vehicle_current_odometer_km} km</strong>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {activeTrip ? (
+            <div className="card">
+              <span className="badge badge-warn">Trip In Progress</span>
+              <h2 style={{ margin: "8px 0 6px" }}>From: {activeTrip.start_place_name}</h2>
+              <p className="muted" style={{ marginTop: 0 }}>
+                Purpose: <strong>{activeTrip.purpose}</strong> &middot; Start Odometer:{" "}
+                <strong>{activeTrip.start_odometer_km} km</strong> &middot; Foreground GPS points:{" "}
+                <strong>{breadcrumbsSent}</strong>
+                <br />
+                Safe to lock your phone while driving—odometer + start/end GPS checkpoints are primary.
+              </p>
+
+              <div className="gps-box">
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <div>
+                    <strong>End GPS Checkpoint</strong>
+                    <div className="muted">
+                      {gpsFix
+                        ? gpsFix.matchedPlace
+                          ? `Matched: ${gpsFix.matchedPlace} (±${gpsFix.accuracy}m)`
+                          : `GPS Locked: ${gpsFix.lat.toFixed(4)}, ${gpsFix.lng.toFixed(4)} (±${gpsFix.accuracy}m)`
+                        : "Tap to capture destination coordinates"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={gpsBusy}
+                    onClick={() => captureGpsCheckpoint("end")}
+                  >
+                    {gpsBusy ? "Locating..." : "Detect End GPS"}
+                  </button>
+                </div>
+              </div>
+
+              <form onSubmit={handleEndTrip}>
+                <div className="field">
+                  <label htmlFor="et-place">Destination Place Name</label>
+                  <input
+                    id="et-place"
+                    placeholder="Auto-filled on campus or type destination"
+                    value={endPlace}
+                    onChange={(e) => setEndPlace(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="et-odo">End Odometer (km)</label>
+                  <input
+                    id="et-odo"
+                    type="number"
+                    step="0.1"
+                    required
+                    value={endOdo}
+                    onChange={(e) => setEndOdo(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="et-notes">
+                    Notes {activeShift.vehicle_odometer_status === "faulty" ? "(required — odometer faulty)" : "(optional)"}
+                  </label>
+                  <input
+                    id="et-notes"
+                    required={activeShift.vehicle_odometer_status === "faulty"}
+                    value={endNotes}
+                    onChange={(e) => setEndNotes(e.target.value)}
+                  />
+                </div>
+                <button className="btn btn-lg" type="submit" disabled={busy}>
+                  {busy ? "Ending trip..." : "End Trip"}
+                </button>
+              </form>
+            </div>
+          ) : (
+            <>
+              <div className="card">
+                <h2 style={{ marginTop: 0 }}>Start a Trip</h2>
+
+                <div className="gps-box">
+                  <div className="row" style={{ justifyContent: "space-between" }}>
+                    <div>
+                      <strong>Start GPS Checkpoint</strong>
+                      <div className="muted">
+                        {gpsFix
+                          ? gpsFix.matchedPlace
+                            ? `Matched: ${gpsFix.matchedPlace} (±${gpsFix.accuracy}m)`
+                            : `GPS Locked: ${gpsFix.lat.toFixed(4)}, ${gpsFix.lng.toFixed(4)} (±${gpsFix.accuracy}m)`
+                          : "Tap to auto-detect campus location"}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      disabled={gpsBusy}
+                      onClick={() => captureGpsCheckpoint("start")}
+                    >
+                      {gpsBusy ? "Locating..." : "Detect GPS"}
+                    </button>
+                  </div>
+                </div>
+
+                <form onSubmit={handleStartTrip}>
+                  <div className="field">
+                    <label htmlFor="st-purpose">Trip Purpose</label>
+                    <select id="st-purpose" value={purpose} onChange={(e) => setPurpose(e.target.value)}>
+                      {data.trip_purposes.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="st-place">Start Place Name</label>
+                    <input
+                      id="st-place"
+                      placeholder="e.g., Phase 1 Main Campus"
+                      value={startPlace}
+                      onChange={(e) => setStartPlace(e.target.value)}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="st-odo">Start Odometer (km)</label>
+                    <input
+                      id="st-odo"
+                      type="number"
+                      step="0.1"
+                      required
+                      value={startOdo}
+                      onChange={(e) => setStartOdo(e.target.value)}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="st-pass">Passengers / Items Carried (optional)</label>
+                    <input
+                      id="st-pass"
+                      placeholder="e.g., 3 IT staff"
+                      value={passengers}
+                      onChange={(e) => setPassengers(e.target.value)}
+                    />
+                  </div>
+                  <button className="btn btn-lg" type="submit" disabled={busy}>
+                    {busy ? "Starting trip..." : "Start Trip"}
+                  </button>
+                </form>
+              </div>
+
+              <div className="card">
+                <h2 style={{ marginTop: 0 }}>End-of-Day Check-Out</h2>
+                <div className="field">
+                  <label htmlFor="co-odo">Closing Odometer (km)</label>
+                  <input
+                    id="co-odo"
+                    type="number"
+                    step="0.1"
+                    required
+                    value={closingOdo}
+                    onChange={(e) => setClosingOdo(e.target.value)}
+                  />
+                </div>
+                <button
+                  className="btn btn-secondary btn-lg"
+                  type="button"
+                  disabled={busy || !closingOdo}
+                  onClick={() => handleCheckOut(activeShift.id, closingOdo, false)}
+                >
+                  {busy ? "Checking out..." : "Check Out for Today"}
+                </button>
+              </div>
+            </>
+          )}
+
+          <div className="card">
+            <h2 style={{ marginTop: 0 }}>Today&apos;s Trips ({data.shift_trips.length})</h2>
+            {data.shift_trips.length === 0 ? (
+              <p className="muted" style={{ marginBottom: 0 }}>
+                No trips logged yet today.
+              </p>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Route</th>
+                      <th>Purpose</th>
+                      <th>Distance</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.shift_trips.map((t) => (
+                      <tr key={t.id}>
+                        <td>
+                          <strong>{t.start_place_name}</strong> &rarr; {t.end_place_name || "In progress"}
+                        </td>
+                        <td>{t.purpose}</td>
+                        <td>{t.official_distance_km ? `${t.official_distance_km} km` : "—"}</td>
+                        <td>
+                          <span className={t.status === "completed" ? "badge" : "badge badge-warn"}>{t.status}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
