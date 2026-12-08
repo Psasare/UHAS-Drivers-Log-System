@@ -56,8 +56,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link className="nav-pill" href="/admin/fuel">
             Fuel Approvals
           </Link>
+          <Link className="nav-pill" href="/admin/maintenance">
+            Maintenance
+          </Link>
           <Link className="nav-pill" href="/admin/anomalies">
             Anomalies
+          </Link>
+          <Link className="nav-pill" href="/admin/alerts">
+            Alerts
+          </Link>
+          <Link className="nav-pill" href="/admin/reports">
+            Reports
           </Link>
           <Link className="nav-pill" href="/admin/locations">
             UHAS Locations

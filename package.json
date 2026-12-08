@@ -7,14 +7,18 @@
     "build": "next build",
     "start": "next start",
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
-    "admin:promote": "node --env-file=.env.local scripts/promote-admin.mjs"
+    "admin:promote": "node --env-file=.env.local scripts/promote-admin.mjs",
+    "jobs:daily-alerts": "node --env-file=.env.local scripts/run-jobs.mjs daily-alerts",
+    "jobs:retention": "node --env-file=.env.local scripts/run-jobs.mjs retention-cleanup"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1186.0",
     "@neon/auth": "^0.8.2",
     "@neon/config": "^1.14.18",
     "@neon/env": "^2.1.21",
+    "exceljs": "^4.4.0",
     "next": "^16.5.1",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -1,0 +1,256 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+export interface AdminMaintenanceEntry {
+  id: string;
+  vehicle_registration: string;
+  reported_by_name: string | null;
+  department_name: string;
+  work_type: string;
+  description: string;
+  parts_replaced: string | null;
+  workshop_name: string | null;
+  cost: string;
+  odometer_km: string | null;
+  next_service_due_date_set: string | null;
+  next_service_due_km_set: string | null;
+  approval_status: string;
+  review_note: string | null;
+  client_occurred_at: string;
+}
+
+export function MaintenanceManager({
+  initialEntries,
+  vehicles,
+  canManage,
+}: {
+  initialEntries: AdminMaintenanceEntry[];
+  vehicles: { id: string; registration_number: string; make: string; model: string }[];
+  canManage: boolean;
+}) {
+  const router = useRouter();
+  const [entries, setEntries] = useState(initialEntries);
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const [vehicleId, setVehicleId] = useState(vehicles[0]?.id || "");
+  const [workType, setWorkType] = useState("routine_service");
+  const [description, setDescription] = useState("");
+  const [partsReplaced, setPartsReplaced] = useState("");
+  const [workshopName, setWorkshopName] = useState("");
+  const [cost, setCost] = useState("0");
+  const [odometerKm, setOdometerKm] = useState("");
+  const [nextServiceDate, setNextServiceDate] = useState("");
+  const [nextServiceKm, setNextServiceKm] = useState("");
+
+  async function refreshEntries() {
+    const res = await fetch("/api/v1/maintenance");
+    if (res.ok) {
+      const json = await res.json();
+      setEntries(json.maintenance_entries);
+    }
+    router.refresh();
+  }
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/maintenance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vehicle_id: vehicleId,
+          work_type: workType,
+          description,
+          parts_replaced: partsReplaced || null,
+          workshop_name: workshopName || null,
+          cost: Number(cost),
+          odometer_km: odometerKm ? Number(odometerKm) : null,
+          next_service_due_date_set: nextServiceDate || null,
+          next_service_due_km_set: nextServiceKm ? Number(nextServiceKm) : null,
+          auto_approve: true,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Could not record maintenance entry.");
+        return;
+      }
+      setDescription("");
+      setPartsReplaced("");
+      setWorkshopName("");
+      setCost("0");
+      setNextServiceDate("");
+      setNextServiceKm("");
+      await refreshEntries();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleApprove(id: string) {
+    setBusyId(id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/maintenance/${id}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision: "approved", review_note: "Reviewed by Fleet Officer" }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Could not approve maintenance entry.");
+        return;
+      }
+      await refreshEntries();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <>
+      {canManage && (
+        <div className="card">
+          <h2 style={{ marginTop: 0 }}>Record Maintenance / Service</h2>
+          <form onSubmit={handleCreate}>
+            <div className="form-grid">
+              <div className="field">
+                <label htmlFor="m-veh">Vehicle</label>
+                <select id="m-veh" required value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
+                  {vehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.registration_number} — {v.make} {v.model}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="m-type">Work Type</label>
+                <select id="m-type" value={workType} onChange={(e) => setWorkType(e.target.value)}>
+                  <option value="routine_service">Routine Service</option>
+                  <option value="repair">Repair</option>
+                  <option value="tyres">Tyres</option>
+                  <option value="battery">Battery</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="m-cost">Cost (GHS)</label>
+                <input id="m-cost" type="number" step="0.01" required value={cost} onChange={(e) => setCost(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="m-odo">Odometer (km)</label>
+                <input id="m-odo" type="number" step="0.1" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="m-shop">Workshop</label>
+                <input id="m-shop" value={workshopName} onChange={(e) => setWorkshopName(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="m-parts">Parts Replaced</label>
+                <input id="m-parts" value={partsReplaced} onChange={(e) => setPartsReplaced(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="m-next-date">Next Service Due Date</label>
+                <input id="m-next-date" type="date" value={nextServiceDate} onChange={(e) => setNextServiceDate(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="m-next-km">Next Service Due (km)</label>
+                <input id="m-next-km" type="number" step="0.1" value={nextServiceKm} onChange={(e) => setNextServiceKm(e.target.value)} />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="m-desc">Description</label>
+              <input id="m-desc" required value={description} onChange={(e) => setDescription(e.target.value)} />
+            </div>
+            {error && <p className="error">{error}</p>}
+            <button className="btn" type="submit" disabled={saving || vehicles.length === 0}>
+              {saving ? "Saving..." : "Save & Approve Maintenance"}
+            </button>
+          </form>
+        </div>
+      )}
+
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Maintenance &amp; Driver Issue Log ({entries.length})</h2>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Vehicle / Type</th>
+                <th>Description &amp; Workshop</th>
+                <th>Cost &amp; Next Due</th>
+                <th>Status</th>
+                {canManage && <th>Action</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {entries.length === 0 ? (
+                <tr>
+                  <td colSpan={canManage ? 5 : 4} className="muted">
+                    No maintenance records yet.
+                  </td>
+                </tr>
+              ) : (
+                entries.map((entry) => (
+                  <tr key={entry.id}>
+                    <td>
+                      <strong>{entry.vehicle_registration}</strong>
+                      <div className="muted" style={{ fontSize: "0.78rem" }}>
+                        {entry.work_type.replaceAll("_", " ")} &middot; {entry.department_name}
+                      </div>
+                    </td>
+                    <td>
+                      {entry.description}
+                      {(entry.workshop_name || entry.parts_replaced) && (
+                        <div className="muted" style={{ fontSize: "0.78rem" }}>
+                          {entry.workshop_name || "—"} {entry.parts_replaced ? `· Parts: ${entry.parts_replaced}` : ""}
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      GHS {entry.cost}
+                      {entry.next_service_due_date_set && (
+                        <div className="muted" style={{ fontSize: "0.78rem" }}>
+                          Next due: {entry.next_service_due_date_set}
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      <span className={entry.approval_status === "approved" ? "badge" : "badge badge-warn"}>
+                        {entry.approval_status}
+                      </span>
+                    </td>
+                    {canManage && (
+                      <td>
+                        {entry.approval_status === "submitted" ? (
+                          <button
+                            className="btn"
+                            style={{ padding: "5px 9px", fontSize: "0.8rem" }}
+                            type="button"
+                            disabled={busyId === entry.id}
+                            onClick={() => handleApprove(entry.id)}
+                          >
+                            Approve
+                          </button>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
