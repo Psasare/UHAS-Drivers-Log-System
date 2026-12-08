@@ -10,6 +10,7 @@ import {
   endTrip,
   startTrip,
 } from "@/lib/driver-logic";
+import { createFuelEntry, isValidFuelUnit } from "@/lib/fuel-logic";
 import type { BreadcrumbPoint } from "@/lib/geo";
 import { isUuid, nonEmptyString, optionalNumber, optionalString } from "@/lib/validation";
 
@@ -27,8 +28,9 @@ const CAUSAL_ORDER: Record<string, number> = {
   TRIP_START: 2,
   TRIP_BREADCRUMBS: 3,
   TRIP_END: 4,
-  SHIFT_CHECK_OUT: 5,
-  ISSUE_CREATE: 6,
+  FUEL_CREATE: 5,
+  SHIFT_CHECK_OUT: 6,
+  ISSUE_CREATE: 7,
 };
 
 async function resolveShiftId(
@@ -231,6 +233,49 @@ export async function POST(request: Request) {
           type,
           status: res.alreadyClosed ? "duplicate_ignored" : "applied",
           server_id: res.shift.id,
+        });
+      } else if (type === "FUEL_CREATE") {
+        const vehicleId = optionalString(payload.vehicle_id);
+        const qty = optionalNumber(payload.original_quantity);
+        const unit = payload.original_unit ?? "litres";
+        const costPerLitre = optionalNumber(payload.cost_per_litre);
+        const station = nonEmptyString(payload.fuel_station);
+        const odometerKm = optionalNumber(payload.odometer_km);
+        if (
+          !vehicleId ||
+          !isUuid(vehicleId) ||
+          qty === null ||
+          qty <= 0 ||
+          !isValidFuelUnit(unit) ||
+          costPerLitre === null ||
+          costPerLitre < 0 ||
+          !station ||
+          odometerKm === null ||
+          odometerKm < 0
+        ) {
+          throw new DomainError("Invalid FUEL_CREATE fields.", 400);
+        }
+        const res = await createFuelEntry({
+          user: authResult.user,
+          vehicleId,
+          originalQuantity: qty,
+          originalUnit: unit,
+          costPerLitre,
+          totalCost: optionalNumber(payload.total_cost),
+          isFullTank: payload.is_full_tank === true,
+          fuelStation: station,
+          receiptOrCouponNo: optionalString(payload.receipt_or_coupon_no),
+          odometerKm,
+          receiptPhotoKey: optionalString(payload.receipt_photo_key),
+          idempotencyKey: key,
+          clientOccurredAt: item.client_occurred_at,
+          request,
+        });
+        results.push({
+          idempotency_key: key,
+          type,
+          status: res.duplicateIgnored ? "duplicate_ignored" : "applied",
+          server_id: res.fuelEntry.id,
         });
       } else if (type === "ISSUE_CREATE") {
         const vehicleId = optionalString(payload.vehicle_id);
