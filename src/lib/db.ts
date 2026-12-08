@@ -1,4 +1,4 @@
-import { Pool, type QueryResult, type QueryResultRow } from "pg";
+import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from "pg";
 import { getNeonEnv } from "./env";
 
 const globalForPg = globalThis as unknown as {
@@ -28,14 +28,30 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   return getPool().query<T>(text, params);
 }
 
+export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 export interface FleetUserRow {
   id: string;
   auth_user_id: string | null;
   email: string | null;
   full_name: string;
-  role: string;
+  role: "driver" | "fleet_officer" | "department_head" | "management_auditor" | "it_admin";
   department_id: string | null;
   account_status: string;
+  is_disabled: boolean;
 }
 
 /**
@@ -47,7 +63,7 @@ export async function syncFleetUser(authUser: {
   name?: string | null;
 }): Promise<FleetUserRow> {
   const existing = await query<FleetUserRow>(
-    `SELECT id, auth_user_id, email, full_name, role, department_id, account_status
+    `SELECT id, auth_user_id, email, full_name, role, department_id, account_status, is_disabled
      FROM public.users
      WHERE auth_user_id = $1 AND archived_at IS NULL
      LIMIT 1`,
@@ -66,7 +82,7 @@ export async function syncFleetUser(authUser: {
       `UPDATE public.users
        SET auth_user_id = $1, full_name = COALESCE(NULLIF(full_name, ''), $2), updated_at = NOW()
        WHERE LOWER(email) = $3 AND archived_at IS NULL
-       RETURNING id, auth_user_id, email, full_name, role, department_id, account_status`,
+       RETURNING id, auth_user_id, email, full_name, role, department_id, account_status, is_disabled`,
       [authUser.id, fallbackName, email]
     );
     if (linkedByEmail.rows[0]) {
@@ -85,7 +101,7 @@ export async function syncFleetUser(authUser: {
      )
      ON CONFLICT (auth_user_id) DO UPDATE
        SET email = EXCLUDED.email, updated_at = NOW()
-     RETURNING id, auth_user_id, email, full_name, role, department_id, account_status`,
+     RETURNING id, auth_user_id, email, full_name, role, department_id, account_status, is_disabled`,
     [authUser.id, email, fallbackName]
   );
 

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "db:migrate": "node --env-file=.env.local scripts/migrate.mjs"
+    "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
+    "admin:promote": "node --env-file=.env.local scripts/promote-admin.mjs"
   },
   "dependencies": {
     "@neon/auth": "^0.8.2",
