@@ -77,7 +77,7 @@ export default function SignInPage() {
       </form>
 
       <p className="muted" style={{ marginTop: 18, marginBottom: 0, textAlign: "center" }}>
-        New to the system? <Link href="/auth/sign-up" style={{ fontWeight: 600 }}>Create account</Link>
+        Accounts are assigned by a UHAS administrator. Contact Fleet or IT Admin if you need access.
       </p>
     </AuthShell>
   );

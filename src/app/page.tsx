@@ -22,14 +22,9 @@ export default async function HomePage() {
               </Link>
             </>
           ) : (
-            <>
-              <Link className="btn btn-secondary" href="/auth/sign-in">
-                Sign in
-              </Link>
-              <Link className="btn" href="/auth/sign-up">
-                Create account
-              </Link>
-            </>
+            <Link className="btn" href="/auth/sign-in">
+              Sign in
+            </Link>
           )
         }
       />
@@ -79,17 +74,12 @@ export default async function HomePage() {
                 </Link>
               </>
             ) : (
-              <>
-                <Link className="btn btn-hero-gold" href="/auth/sign-in">
-                  Sign in
-                  <span className="btn-arrow" aria-hidden="true">
-                    &rarr;
-                  </span>
-                </Link>
-                <Link className="btn btn-hero-ghost" href="/auth/sign-up">
-                  Create account
-                </Link>
-              </>
+              <Link className="btn btn-hero-gold" href="/auth/sign-in">
+                Sign in
+                <span className="btn-arrow" aria-hidden="true">
+                  &rarr;
+                </span>
+              </Link>
             )}
           </div>
         </section>
