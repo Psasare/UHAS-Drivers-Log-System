@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UhasFleetLockup, UhasFullLogo } from "./uhas-brand";
+import { UhasFullLogo } from "./uhas-brand";
 
 export function AuthShell({
   title,
@@ -49,17 +49,11 @@ export function AuthShell({
       </aside>
 
       <main className="auth-form-panel">
-        <div className="auth-form-top">
-          <Link href="/" className="auth-mobile-logo">
-            <UhasFullLogo height={44} className="uhas-logo-img uhas-logo-compact" />
-          </Link>
-          <div className="auth-topright-lockup">
-            <UhasFleetLockup href="/" subtitle="Fleet & Driver Activity" />
-          </div>
-        </div>
-
         <div className="auth-card">
           <div style={{ marginBottom: 22 }}>
+            <Link href="/" className="auth-mobile-logo">
+              <UhasFullLogo height={44} className="uhas-logo-img uhas-logo-compact" />
+            </Link>
             <h1 style={{ margin: "0 0 6px", fontSize: "1.55rem", letterSpacing: "-0.03em" }}>{title}</h1>
             <p className="muted" style={{ margin: 0 }}>
               {subtitle}

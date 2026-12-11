@@ -83,13 +83,25 @@ export function BrandHeader({
   rightSlot?: React.ReactNode;
 }) {
   return (
-    <header className="topbar">
-      <div className="topbar-inner">
+    <header className="topbar" style={{ width: "100%", background: "#ffffff" }}>
+      <div
+        className="topbar-inner"
+        style={{
+          width: "100%",
+          maxWidth: "100%",
+          margin: 0,
+          padding: "10px 16px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 16,
+        }}
+      >
         <Link
           href={href}
           className="brand-lockup"
           aria-label="University of Health and Allied Sciences"
-          style={{ display: "inline-flex", alignItems: "center", flexShrink: 0 }}
+          style={{ display: "inline-flex", alignItems: "center", flexShrink: 0, marginRight: "auto" }}
         >
           <UhasFullLogo height={50} />
         </Link>
@@ -101,6 +113,7 @@ export function BrandHeader({
             justifyContent: "flex-end",
             gap: 18,
             flexWrap: "wrap",
+            marginLeft: "auto",
           }}
         >
           {rightSlot && (

@@ -122,11 +122,11 @@ textarea {
   width: 100%;
   max-width: 100%;
   margin: 0;
-  padding: 12px 24px;
+  padding: 10px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
 }
 
 .brand-lockup {
@@ -203,27 +203,12 @@ textarea {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
-.auth-form-top {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.auth-topright-lockup {
-  margin-left: auto;
-}
-
 .auth-mobile-logo {
   display: none;
+  margin-bottom: 14px;
 }
 
 @media (max-width: 860px) {
-  .auth-form-top {
-    justify-content: space-between;
-  }
   .auth-mobile-logo {
     display: inline-flex;
   }
