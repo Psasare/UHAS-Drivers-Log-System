@@ -11,9 +11,13 @@ type PortalId = "driver" | "oversight" | "it_admin";
 
 interface PortalDefinition {
   id: PortalId;
+  shortLabel: string;
+  badgeLabel: string;
   title: string;
   cardSubtitle: string;
-  formSubtitle: string;
+  panelTitle: string;
+  panelSummary: string;
+  capabilities: string[];
   placeholderEmail: string;
   buttonLabel: string;
 }
@@ -21,36 +25,63 @@ interface PortalDefinition {
 const PORTALS: PortalDefinition[] = [
   {
     id: "driver",
+    shortLabel: "Driver",
+    badgeLabel: "Driver Portal",
     title: "Driver",
     cardSubtitle: "Daily shifts, runs, fuel & car expenses",
-    formSubtitle: "Sign in to log your daily shift check-in, official duties, fuel, and vehicle expenses.",
+    panelTitle: "Driver sign in",
+    panelSummary:
+      "Record your daily working shift, vehicle checks, official duties, and day-to-day assigned car expenses from any phone or desktop.",
+    capabilities: [
+      "Opening & closing odometer check-in and vehicle inspection",
+      "Official runs, passengers, notes, and Google Maps checkpoints",
+      "Fuel, washing, tolls, tyres, and workshop bills with receipts",
+    ],
     placeholderEmail: "driver@uhas.edu.gh",
     buttonLabel: "Sign in as Driver",
   },
   {
     id: "oversight",
+    shortLabel: "Fleet & Dept",
+    badgeLabel: "Fleet & Department Portal",
     title: "Fleet & Department",
     cardSubtitle: "Manage vehicles, approvals & reports",
-    formSubtitle: "For Fleet Officers, Department Heads, and Management / Auditors overseeing UHAS vehicles.",
+    panelTitle: "Fleet & Department sign in",
+    panelSummary:
+      "For Fleet Officers, Heads of Department, and Management / Auditors monitoring university vehicle usage, receipts, and costs.",
+    capabilities: [
+      "Verify and approve driver fuel, repair, and daily expense claims",
+      "Track active and completed trips on Google Maps",
+      "Export department-scoped Excel and PDF management reports",
+    ],
     placeholderEmail: "officer@uhas.edu.gh",
     buttonLabel: "Sign in to Fleet & Department",
   },
   {
     id: "it_admin",
+    shortLabel: "IT Admin",
+    badgeLabel: "IT Admin Portal",
     title: "IT Admin",
     cardSubtitle: "User accounts, campus points & setup",
-    formSubtitle: "For UHAS IT Admins managing accounts, departments, campus points, and system configuration.",
+    panelTitle: "IT Admin sign in",
+    panelSummary:
+      "Manage UHAS system access, assign accounts for drivers and officers, and maintain campus locations and organizational units.",
+    capabilities: [
+      "Provision and manage accounts for IT Admins, officers, and drivers",
+      "Define UHAS departments, schools, directorates, and units",
+      "Pin campus points on Google Maps and review the audit trail",
+    ],
     placeholderEmail: "admin@uhas.edu.gh",
     buttonLabel: "Sign in as IT Admin",
   },
 ];
 
-function PortalIcon({ id }: { id: PortalId }) {
+function PortalIcon({ id, size = 24 }: { id: PortalId; size?: number }) {
   if (id === "driver") {
     return (
       <svg
-        width="24"
-        height="24"
+        width={size}
+        height={size}
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -68,8 +99,8 @@ function PortalIcon({ id }: { id: PortalId }) {
   if (id === "oversight") {
     return (
       <svg
-        width="24"
-        height="24"
+        width={size}
+        height={size}
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -86,8 +117,8 @@ function PortalIcon({ id }: { id: PortalId }) {
   }
   return (
     <svg
-      width="24"
-      height="24"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -117,6 +148,7 @@ export function SignInPortal() {
   const [selectedPortal, setSelectedPortal] = useState<PortalId | null>(initialFromQuery);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -155,14 +187,14 @@ export function SignInPortal() {
       if (activePortal.id === "it_admin" && userRole !== "it_admin") {
         await authClient.signOut().catch(() => {});
         setError(
-          `This account is assigned as ${formatRoleLabel(userRole)}. Select your assigned role portal to sign in.`
+          `This account is assigned as ${formatRoleLabel(userRole)}. Switch to your assigned portal above to sign in.`
         );
         return;
       }
 
       if (activePortal.id === "oversight" && !ADMIN_PORTAL_ROLES.has(userRole)) {
         await authClient.signOut().catch(() => {});
-        setError("This account is assigned as a Driver. Select the Driver portal to sign in.");
+        setError("This account is assigned as a Driver. Switch to the Driver portal above to sign in.");
         return;
       }
 
@@ -188,24 +220,22 @@ export function SignInPortal() {
       <div className="portal-orb-left" aria-hidden="true" />
       <div className="portal-orb-right" aria-hidden="true" />
 
-      <div className="portal-inner">
-        <div className="portal-institution">
-          <Link href="/" className="portal-crest-link" aria-label="Back to UHAS home">
-            <img
-              src="/images/uhas-crest.png"
-              alt="University of Health and Allied Sciences Crest"
-              width={86}
-              height={86}
-              className="portal-crest-img"
-            />
-          </Link>
-          <h1 className="portal-univ-title">University of Health and Allied Sciences</h1>
-          <p className="portal-univ-sub">
-            {activePortal ? `${activePortal.title} portal sign in` : "Select your portal access level"}
-          </p>
-        </div>
+      {!activePortal ? (
+        <div className="portal-inner">
+          <div className="portal-institution">
+            <Link href="/" className="portal-crest-link" aria-label="Back to UHAS home">
+              <img
+                src="/images/uhas-crest.png"
+                alt="University of Health and Allied Sciences Crest"
+                width={86}
+                height={86}
+                className="portal-crest-img"
+              />
+            </Link>
+            <h1 className="portal-univ-title">University of Health and Allied Sciences</h1>
+            <p className="portal-univ-sub">Select your portal access level</p>
+          </div>
 
-        {!activePortal ? (
           <div className="portal-chooser-stage">
             <div className="portal-card-grid" role="list" aria-label="Sign-in role portals">
               {PORTALS.map((portal) => (
@@ -227,80 +257,185 @@ export function SignInPortal() {
               ))}
             </div>
 
-            <p className="muted portal-foot-note">
+            <p className="portal-foot-note">
               Accounts are assigned by a UHAS IT Admin or Fleet Officer.{" "}
-              <Link href="/" style={{ fontWeight: 600 }}>
-                Back to home
-              </Link>
+              <Link href="/">Back to home</Link>
             </p>
           </div>
-        ) : (
-          <div className="portal-form-stage">
-            <div className="portal-form-card">
-              <button
-                type="button"
-                className="portal-back-btn"
-                onClick={() => {
-                  setSelectedPortal(null);
-                  setError(null);
-                  setPassword("");
-                }}
-              >
-                &larr; Select another portal
-              </button>
+        </div>
+      ) : (
+        <div className="portal-signin-wrap">
+          <div className="portal-topbar">
+            <Link href="/" className="portal-topbar-brand">
+              <img
+                src="/images/uhas-crest.png"
+                alt="UHAS Crest"
+                width={40}
+                height={40}
+                className="portal-topbar-crest"
+              />
+              <div>
+                <div className="portal-topbar-name">University of Health and Allied Sciences</div>
+                <div className="portal-topbar-sub">Vehicle &amp; Driver Activity Log System</div>
+              </div>
+            </Link>
 
-              <div className="portal-form-header">
-                <span className="portal-icon-circle portal-icon-circle-sm">
-                  <PortalIcon id={activePortal.id} />
-                </span>
-                <h2>{activePortal.title}</h2>
-                <p className="muted">{activePortal.formSubtitle}</p>
+            <button
+              type="button"
+              className="portal-back-btn"
+              onClick={() => {
+                setSelectedPortal(null);
+                setError(null);
+                setPassword("");
+              }}
+            >
+              &larr; All portals
+            </button>
+          </div>
+
+          <div className="portal-split-card">
+            <aside className="portal-split-aside">
+              <div>
+                <div className="portal-aside-top">
+                  <span className="portal-aside-icon">
+                    <PortalIcon id={activePortal.id} size={24} />
+                  </span>
+                  <span className="portal-aside-badge">{activePortal.badgeLabel}</span>
+                </div>
+
+                <h1 className="portal-aside-title">{activePortal.panelTitle}</h1>
+                <p className="portal-aside-summary">{activePortal.panelSummary}</p>
+
+                <ul className="portal-aside-list">
+                  {activePortal.capabilities.map((item) => (
+                    <li key={item}>
+                      <span className="portal-check-dot" aria-hidden="true">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                          <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              <form onSubmit={handleSubmit}>
-                <div className="field">
+              <div className="portal-aside-footer">
+                University of Health and Allied Sciences, Ho
+              </div>
+            </aside>
+
+            <section className="portal-split-form">
+              <div className="portal-role-tabs" role="tablist" aria-label="Switch sign-in role">
+                {PORTALS.map((p) => {
+                  const isActive = p.id === activePortal.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`portal-role-tab ${isActive ? "portal-role-tab-active" : ""}`}
+                      onClick={() => {
+                        setSelectedPortal(p.id);
+                        setError(null);
+                      }}
+                    >
+                      {p.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="portal-form-intro">
+                <h2>Sign in to your account</h2>
+                <p>Enter your assigned UHAS email address and password to continue.</p>
+              </div>
+
+              <form onSubmit={handleSubmit} className="portal-auth-form">
+                <div className="portal-field">
                   <label htmlFor="email">Email address</label>
-                  <input
-                    id="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder={activePortal.placeholderEmail}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
+                  <div className="portal-input-wrap">
+                    <span className="portal-input-icon" aria-hidden="true">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+                        <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                        <path d="M3.5 7l8.5 6 8.5-6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                    <input
+                      id="email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      placeholder={activePortal.placeholderEmail}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
                 </div>
-                <div className="field">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+
+                <div className="portal-field">
+                  <div className="portal-label-row">
                     <label htmlFor="password">Password</label>
-                    <Link href="/auth/reset-password" style={{ fontSize: "0.8rem", fontWeight: 600 }}>
-                      Reset password
+                    <Link href="/auth/reset-password" className="portal-forgot-link">
+                      Forgot password?
                     </Link>
                   </div>
-                  <input
-                    id="password"
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
+                  <div className="portal-input-wrap">
+                    <span className="portal-input-icon" aria-hidden="true">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+                        <rect x="5" y="11" width="14" height="10" rx="2.5" />
+                        <path d="M8 11V7.5a4 4 0 0 1 8 0V11" strokeLinecap="round" />
+                      </svg>
+                    </span>
+                    <input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      autoComplete="current-password"
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      style={{ paddingRight: 64 }}
+                    />
+                    <button
+                      type="button"
+                      className="portal-toggle-pw"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
                 </div>
 
                 {error && (
-                  <p className="error" role="alert">
-                    {error}
-                  </p>
+                  <div className="portal-error-box" role="alert">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 8v5M12 16.5h.01" strokeLinecap="round" />
+                    </svg>
+                    <span>{error}</span>
+                  </div>
                 )}
 
-                <button className="btn btn-lg" type="submit" disabled={pending}>
-                  {pending ? "Signing in..." : activePortal.buttonLabel}
+                <button className="portal-submit-btn" type="submit" disabled={pending}>
+                  <span>{pending ? "Signing in..." : activePortal.buttonLabel}</span>
+                  {!pending && (
+                    <span className="portal-submit-arrow" aria-hidden="true">
+                      &rarr;
+                    </span>
+                  )}
                 </button>
               </form>
-            </div>
+
+              <div className="portal-form-footer">
+                Accounts are provisioned by a UHAS IT Admin or Fleet Officer. Contact administration if you need access.
+              </div>
+            </section>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

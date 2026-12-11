@@ -963,7 +963,7 @@ tbody tr:last-child td {
   width: clamp(280px, 34vw, 480px);
   height: clamp(280px, 34vw, 480px);
   border-radius: 50%;
-  background: var(--uhas-gold-400);
+  background: rgba(243, 236, 24, 0.58);
   pointer-events: none;
 }
 
