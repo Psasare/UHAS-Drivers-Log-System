@@ -67,13 +67,15 @@ export async function GET() {
   ]);
 
   const openShift = openShiftRes.rows[0] ?? null;
-  let activeTrip = null;
+  let activeTrip: { id: string; status: string } | null = null;
   let shiftTrips: unknown[] = [];
+  let activeTripBreadcrumbs: Array<{ lat: number; lng: number; recorded_at: string }> = [];
 
   if (openShift) {
     const tripsRes = await query(
       `SELECT
          id, purpose, start_place_name, end_place_name,
+         start_lat, start_lng, end_lat, end_lng,
          start_odometer_km::text, end_odometer_km::text,
          gps_checkpoint_distance_km::text, gps_breadcrumb_distance_km::text,
          official_distance_km::text, passengers_summary, notes, status,
@@ -84,7 +86,23 @@ export async function GET() {
       [openShift.id]
     );
     shiftTrips = tripsRes.rows;
-    activeTrip = tripsRes.rows.find((t) => t.status === "in_progress") ?? null;
+    activeTrip = (tripsRes.rows.find((t) => t.status === "in_progress") as { id: string; status: string } | undefined) ?? null;
+
+    if (activeTrip) {
+      const bcRes = await query<{ latitude: number; longitude: number; recorded_at: string }>(
+        `SELECT latitude, longitude, recorded_at::text
+         FROM public.trip_breadcrumbs
+         WHERE trip_id = $1
+         ORDER BY recorded_at ASC
+         LIMIT 200`,
+        [activeTrip.id]
+      );
+      activeTripBreadcrumbs = bcRes.rows.map((r) => ({
+        lat: Number(r.latitude),
+        lng: Number(r.longitude),
+        recorded_at: r.recorded_at,
+      }));
+    }
   }
 
   return NextResponse.json({
@@ -102,6 +120,7 @@ export async function GET() {
       ? { ...openShift, is_from_prior_day: openShift.work_date < today }
       : null,
     active_trip: activeTrip,
+    active_trip_breadcrumbs: activeTripBreadcrumbs,
     shift_trips: shiftTrips,
     uhas_locations: locationsRes.rows,
     checklist_keys: CHECKLIST_KEYS,

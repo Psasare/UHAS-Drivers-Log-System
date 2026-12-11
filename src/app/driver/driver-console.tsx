@@ -1,7 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { matchUhasLocation, type BreadcrumbPoint, type GeoLocationRecord } from "@/lib/geo";
+import { GoogleMapCanvas, type MapMarkerItem, type MapRouteLine } from "@/components/google-map-canvas";
+import {
+  buildGoogleMapsPinUrl,
+  buildGoogleMapsRouteUrl,
+  isValidLatLng,
+  UHAS_DEFAULT_CENTER,
+  type LatLngPoint,
+} from "@/lib/google-maps";
 import {
   clearOfflineData,
   getCachedValue,
@@ -42,6 +50,10 @@ interface TripRow {
   purpose: string;
   start_place_name: string;
   end_place_name: string | null;
+  start_lat?: number | null;
+  start_lng?: number | null;
+  end_lat?: number | null;
+  end_lng?: number | null;
   start_odometer_km: string;
   end_odometer_km: string | null;
   gps_checkpoint_distance_km: string | null;
@@ -57,6 +69,7 @@ interface BootstrapData {
   available_vehicles: VehicleOption[];
   active_shift: ActiveShift | null;
   active_trip: TripRow | null;
+  active_trip_breadcrumbs?: Array<{ lat: number; lng: number; recorded_at: string }>;
   shift_trips: TripRow[];
   uhas_locations: GeoLocationRecord[];
   trip_purposes: { value: string; label: string }[];
@@ -530,6 +543,10 @@ export function DriverConsole() {
         purpose,
         start_place_name: resolvedStartName,
         end_place_name: null,
+        start_lat: gpsFix?.lat ?? null,
+        start_lng: gpsFix?.lng ?? null,
+        end_lat: null,
+        end_lng: null,
         start_odometer_km: String(startOdo),
         end_odometer_km: null,
         gps_checkpoint_distance_km: null,
@@ -671,6 +688,76 @@ export function DriverConsole() {
       setBusy(false);
     }
   }
+
+  const driverMapData = useMemo(() => {
+    const markers: MapMarkerItem[] = [];
+    const routes: MapRouteLine[] = [];
+    let center: LatLngPoint = UHAS_DEFAULT_CENTER;
+
+    if (data?.uhas_locations) {
+      for (const loc of data.uhas_locations) {
+        markers.push({
+          id: `loc-${loc.id}`,
+          lat: Number(loc.latitude),
+          lng: Number(loc.longitude),
+          title: loc.name,
+          subtitle: `${loc.category.replaceAll("_", " ")} · ${loc.radius_meters} m`,
+          tone: "campus",
+          radiusMeters: Number(loc.radius_meters),
+        });
+      }
+      if (data.uhas_locations.length > 0) {
+        center = {
+          lat: Number(data.uhas_locations[0].latitude),
+          lng: Number(data.uhas_locations[0].longitude),
+        };
+      }
+    }
+
+    const trip = data?.active_trip;
+    if (trip) {
+      const pathPts: LatLngPoint[] = [];
+      const sLat = trip.start_lat != null ? Number(trip.start_lat) : null;
+      const sLng = trip.start_lng != null ? Number(trip.start_lng) : null;
+      if (sLat !== null && sLng !== null && isValidLatLng(sLat, sLng)) {
+        pathPts.push({ lat: sLat, lng: sLng });
+        markers.push({
+          id: `trip-start-${trip.id}`,
+          lat: sLat,
+          lng: sLng,
+          title: `Start: ${trip.start_place_name}`,
+          tone: "start",
+        });
+        center = { lat: sLat, lng: sLng };
+      }
+      for (const bc of data?.active_trip_breadcrumbs ?? []) {
+        if (isValidLatLng(bc.lat, bc.lng)) {
+          pathPts.push({ lat: bc.lat, lng: bc.lng });
+          center = { lat: bc.lat, lng: bc.lng };
+        }
+      }
+      if (gpsFix && isValidLatLng(gpsFix.lat, gpsFix.lng)) {
+        pathPts.push({ lat: gpsFix.lat, lng: gpsFix.lng });
+      }
+      if (pathPts.length >= 2) {
+        routes.push({ id: `driver-active-${trip.id}`, points: pathPts, color: "#0E743B" });
+      }
+    }
+
+    if (gpsFix && isValidLatLng(gpsFix.lat, gpsFix.lng)) {
+      markers.push({
+        id: "driver-live-gps",
+        lat: gpsFix.lat,
+        lng: gpsFix.lng,
+        title: gpsFix.matchedPlace ? `Current GPS: ${gpsFix.matchedPlace}` : "Current GPS Position",
+        subtitle: `±${gpsFix.accuracy} m`,
+        tone: "live",
+      });
+      center = { lat: gpsFix.lat, lng: gpsFix.lng };
+    }
+
+    return { markers, routes, center };
+  }, [data, gpsFix]);
 
   if (loading) {
     return <div className="card muted">Loading driver workspace...</div>;
@@ -1001,7 +1088,7 @@ export function DriverConsole() {
                     <label htmlFor="st-place">Start Place Name</label>
                     <input
                       id="st-place"
-                      placeholder="e.g., Phase 1 Main Campus"
+                      placeholder="Auto-filled from campus points or type start place"
                       value={startPlace}
                       onChange={(e) => setStartPlace(e.target.value)}
                     />
@@ -1057,6 +1144,23 @@ export function DriverConsole() {
             </>
           )}
 
+          <div style={{ marginBottom: 16 }}>
+            <GoogleMapCanvas
+              title={
+                activeTrip
+                  ? `Live Trip Map · From ${activeTrip.start_place_name}`
+                  : gpsFix?.matchedPlace
+                    ? `Current Location · ${gpsFix.matchedPlace}`
+                    : "UHAS Campus & Route Map (Google Maps)"
+              }
+              center={driverMapData.center}
+              zoom={15}
+              height={260}
+              markers={driverMapData.markers}
+              routes={driverMapData.routes}
+            />
+          </div>
+
           <div className="card">
             <h2 style={{ marginTop: 0 }}>Today&apos;s Trips ({data.shift_trips.length})</h2>
             {data.shift_trips.length === 0 ? (
@@ -1072,21 +1176,52 @@ export function DriverConsole() {
                       <th>Purpose</th>
                       <th>Distance</th>
                       <th>Status</th>
+                      <th>Map</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.shift_trips.map((t) => (
-                      <tr key={t.id}>
-                        <td>
-                          <strong>{t.start_place_name}</strong> &rarr; {t.end_place_name || "In progress"}
-                        </td>
-                        <td>{t.purpose}</td>
-                        <td>{t.official_distance_km ? `${t.official_distance_km} km` : "—"}</td>
-                        <td>
-                          <span className={t.status === "completed" ? "badge" : "badge badge-warn"}>{t.status}</span>
-                        </td>
-                      </tr>
-                    ))}
+                    {data.shift_trips.map((t) => {
+                      const sLat = t.start_lat != null ? Number(t.start_lat) : null;
+                      const sLng = t.start_lng != null ? Number(t.start_lng) : null;
+                      const eLat = t.end_lat != null ? Number(t.end_lat) : null;
+                      const eLng = t.end_lng != null ? Number(t.end_lng) : null;
+                      const hasStart = sLat !== null && sLng !== null && isValidLatLng(sLat, sLng);
+                      const hasEnd = eLat !== null && eLng !== null && isValidLatLng(eLat, eLng);
+                      const mapHref = hasStart && hasEnd
+                        ? buildGoogleMapsRouteUrl({ lat: sLat, lng: sLng }, { lat: eLat, lng: eLng })
+                        : hasStart
+                          ? buildGoogleMapsPinUrl(sLat, sLng)
+                          : hasEnd
+                            ? buildGoogleMapsPinUrl(eLat, eLng)
+                            : null;
+                      return (
+                        <tr key={t.id}>
+                          <td>
+                            <strong>{t.start_place_name}</strong> &rarr; {t.end_place_name || "In progress"}
+                          </td>
+                          <td>{t.purpose}</td>
+                          <td>{t.official_distance_km ? `${t.official_distance_km} km` : "—"}</td>
+                          <td>
+                            <span className={t.status === "completed" ? "badge" : "badge badge-warn"}>{t.status}</span>
+                          </td>
+                          <td>
+                            {mapHref ? (
+                              <a
+                                className="btn btn-secondary"
+                                style={{ padding: "4px 8px", fontSize: "0.78rem" }}
+                                href={mapHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                Maps
+                              </a>
+                            ) : (
+                              <span className="muted">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

@@ -13,12 +13,13 @@ export function AdminNav({ canAudit }: { canAudit: boolean }) {
   const items: NavItem[] = [
     { href: "/admin/vehicles", label: "Vehicles" },
     { href: "/admin/drivers", label: "Drivers" },
+    { href: "/admin/tracking", label: "Map Tracking" },
     { href: "/admin/fuel", label: "Fuel Approvals" },
     { href: "/admin/maintenance", label: "Maintenance" },
     { href: "/admin/anomalies", label: "Anomalies" },
     { href: "/admin/alerts", label: "Alerts" },
     { href: "/admin/reports", label: "Reports" },
-    { href: "/admin/locations", label: "Locations" },
+    { href: "/admin/locations", label: "Campus Points" },
     { href: "/admin/departments", label: "Departments" },
     ...(canAudit ? [{ href: "/admin/audit-logs", label: "Audit Logs" }] : []),
   ];

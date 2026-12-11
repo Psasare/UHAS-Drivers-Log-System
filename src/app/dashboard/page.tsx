@@ -93,9 +93,14 @@ export default async function DashboardPage() {
                 Log fuel
               </Link>
               {fleetUser.role !== "driver" && (
-                <Link className="btn btn-hero-ghost" href="/admin/reports">
-                  View reports
-                </Link>
+                <>
+                  <Link className="btn btn-hero-ghost" href="/admin/tracking">
+                    Map tracking
+                  </Link>
+                  <Link className="btn btn-hero-ghost" href="/admin/reports">
+                    View reports
+                  </Link>
+                </>
               )}
             </div>
           </div>
@@ -132,55 +137,83 @@ export default async function DashboardPage() {
 
         <section className="feature-band" style={{ marginTop: 18 }}>
           <div className="card" style={{ marginBottom: 0 }}>
-            <h2>Named UHAS locations</h2>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Location</th>
-                    <th>Category</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {locationsRes.rows.map((loc) => (
-                    <tr key={loc.id}>
-                      <td>
-                        <strong>{loc.name}</strong>
-                      </td>
-                      <td>
-                        <span className="badge badge-muted">{loc.category.replaceAll("_", " ")}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="row" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+              <h2 style={{ margin: 0 }}>Campus &amp; duty points ({locationsRes.rows.length})</h2>
+              {fleetUser.role !== "driver" && (
+                <Link className="btn btn-secondary" style={{ padding: "5px 10px", fontSize: "0.8rem" }} href="/admin/locations">
+                  Manage on map
+                </Link>
+              )}
             </div>
+            {locationsRes.rows.length === 0 ? (
+              <p className="muted" style={{ marginBottom: 0 }}>
+                No campus points configured yet. A System Admin can pin UHAS campus gates, schools, hospitals, and duty
+                stops on Google Maps.
+              </p>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Location</th>
+                      <th>Category</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {locationsRes.rows.map((loc) => (
+                      <tr key={loc.id}>
+                        <td>
+                          <strong>{loc.name}</strong>
+                        </td>
+                        <td>
+                          <span className="badge badge-muted">{loc.category.replaceAll("_", " ")}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           <div className="card" style={{ marginBottom: 0 }}>
-            <h2>Departments and units</h2>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Unit</th>
-                    <th>Type</th>
-                    <th>Code</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {departmentsRes.rows.map((dept) => (
-                    <tr key={dept.id}>
-                      <td>
-                        <strong>{dept.name}</strong>
-                      </td>
-                      <td>{dept.org_type}</td>
-                      <td>{dept.code ? <code>{dept.code}</code> : <span className="muted">—</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="row" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+              <h2 style={{ margin: 0 }}>Departments and units ({departmentsRes.rows.length})</h2>
+              {fleetUser.role !== "driver" && (
+                <Link className="btn btn-secondary" style={{ padding: "5px 10px", fontSize: "0.8rem" }} href="/admin/departments">
+                  Manage units
+                </Link>
+              )}
             </div>
+            {departmentsRes.rows.length === 0 ? (
+              <p className="muted" style={{ marginBottom: 0 }}>
+                No departments or units configured yet. A System Admin can add UHAS schools, directorates, institutes,
+                and units.
+              </p>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Unit</th>
+                      <th>Type</th>
+                      <th>Code</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {departmentsRes.rows.map((dept) => (
+                      <tr key={dept.id}>
+                        <td>
+                          <strong>{dept.name}</strong>
+                        </td>
+                        <td>{dept.org_type}</td>
+                        <td>{dept.code ? <code>{dept.code}</code> : <span className="muted">—</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </section>
       </main>
