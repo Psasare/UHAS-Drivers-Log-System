@@ -119,23 +119,20 @@ textarea {
 }
 
 .topbar-inner {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 10px 20px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
 }
 
 .brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
   color: var(--text-primary);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-size: 0.96rem;
   flex-shrink: 0;
 }
 
@@ -145,7 +142,7 @@ textarea {
 
 .uhas-logo-img {
   display: block;
-  height: 58px;
+  height: 50px;
   width: auto;
   max-width: 100%;
   object-fit: contain;
@@ -153,21 +150,48 @@ textarea {
 }
 
 .uhas-logo-compact {
-  height: 48px;
+  height: 44px;
 }
 
-.brand-divider {
-  width: 1px;
-  height: 36px;
-  background: var(--border-strong);
+.topbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 18px;
+}
+
+.topbar-right .btn {
+  white-space: nowrap;
+}
+
+.fleet-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-primary);
   flex-shrink: 0;
 }
 
-.brand-module {
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--uhas-forest-900);
-  white-space: nowrap;
+.fleet-lockup:hover {
+  color: var(--text-primary);
+}
+
+.fleet-lockup-title {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.fleet-lockup-sub {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.25;
 }
 
 .auth-logo-plate {
@@ -179,12 +203,27 @@ textarea {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
+.auth-form-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.auth-topright-lockup {
+  margin-left: auto;
+}
+
 .auth-mobile-logo {
   display: none;
-  margin-bottom: 10px;
 }
 
 @media (max-width: 860px) {
+  .auth-form-top {
+    justify-content: space-between;
+  }
   .auth-mobile-logo {
     display: inline-flex;
   }
@@ -195,12 +234,12 @@ textarea {
     flex-wrap: wrap;
     gap: 10px;
   }
+  .topbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
   .uhas-logo-img {
     height: 46px;
-  }
-  .brand-divider,
-  .brand-module {
-    display: none;
   }
 }
 
@@ -739,15 +778,17 @@ tbody tr:last-child td {
 
 .auth-form-panel {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 32px 20px;
+  justify-content: flex-start;
+  padding: 24px 28px 40px;
   background: var(--bg-canvas);
 }
 
 .auth-card {
   width: 100%;
   max-width: 430px;
+  margin: auto 0;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-radius: 22px;

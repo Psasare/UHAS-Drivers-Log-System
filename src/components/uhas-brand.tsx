@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export function UhasEmblem({ size = 36 }: { size?: number }) {
+export function UhasEmblem({ size = 34 }: { size?: number }) {
   return (
     <img
       src="/images/uhas-crest.png"
@@ -12,15 +12,64 @@ export function UhasEmblem({ size = 36 }: { size?: number }) {
   );
 }
 
-export function UhasFullLogo({ className = "uhas-logo-img" }: { className?: string }) {
+export function UhasFullLogo({
+  height = 50,
+  className = "uhas-logo-img",
+}: {
+  height?: number;
+  className?: string;
+}) {
+  const width = Math.round(height * (912 / 259));
   return (
     <img
       src="/images/uhas-logo.png"
       alt="University of Health and Allied Sciences — Health for Development"
-      width={912}
-      height={259}
+      width={width}
+      height={height}
       className={className}
+      style={{
+        display: "block",
+        height,
+        width: "auto",
+        maxWidth: "100%",
+        objectFit: "contain",
+        flexShrink: 0,
+      }}
     />
+  );
+}
+
+export function UhasFleetLockup({
+  href = "/",
+  subtitle = "Fleet & Driver Activity",
+}: {
+  href?: string;
+  subtitle?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="fleet-lockup"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 10,
+        color: "#0b1a10",
+        textDecoration: "none",
+        whiteSpace: "nowrap",
+        flexShrink: 0,
+      }}
+    >
+      <UhasEmblem size={34} />
+      <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
+        <span className="fleet-lockup-title" style={{ fontSize: "0.95rem", fontWeight: 700, color: "#0b1a10" }}>
+          UHAS Fleet
+        </span>
+        <span className="fleet-lockup-sub" style={{ fontSize: "0.74rem", fontWeight: 500, color: "#516659" }}>
+          {subtitle}
+        </span>
+      </span>
+    </Link>
   );
 }
 
@@ -36,16 +85,31 @@ export function BrandHeader({
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <Link href={href} className="brand-lockup" aria-label="University of Health and Allied Sciences — Fleet Home">
-          <UhasFullLogo />
-          {subtitle && (
-            <>
-              <span className="brand-divider" aria-hidden="true" />
-              <span className="brand-module">{subtitle}</span>
-            </>
-          )}
+        <Link
+          href={href}
+          className="brand-lockup"
+          aria-label="University of Health and Allied Sciences"
+          style={{ display: "inline-flex", alignItems: "center", flexShrink: 0 }}
+        >
+          <UhasFullLogo height={50} />
         </Link>
-        {rightSlot && <div className="row">{rightSlot}</div>}
+        <div
+          className="topbar-right"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: 18,
+            flexWrap: "wrap",
+          }}
+        >
+          {rightSlot && (
+            <div className="row" style={{ flexWrap: "nowrap", gap: 10 }}>
+              {rightSlot}
+            </div>
+          )}
+          <UhasFleetLockup href={href} subtitle={subtitle} />
+        </div>
       </div>
     </header>
   );
