@@ -30,7 +30,7 @@ export const PORTAL_STYLES_CSS = `
   width: clamp(270px, 34vw, 470px);
   height: clamp(270px, 34vw, 470px);
   border-radius: 50%;
-  background: linear-gradient(145deg, rgba(243, 236, 24, 0.58) 0%, rgba(212, 177, 6, 0.42) 100%);
+  background: #f3ec18;
   pointer-events: none;
   z-index: 0;
 }
