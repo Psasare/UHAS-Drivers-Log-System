@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import { ADMIN_PORTAL_ROLES, formatRoleLabel } from "@/lib/auth/roles";
+import { PortalStyles } from "@/components/portal-styles";
 
 type PortalId = "driver" | "oversight" | "it_admin";
 
@@ -183,6 +184,7 @@ export function SignInPortal() {
 
   return (
     <div className="portal-page">
+      <PortalStyles />
       <div className="portal-orb-left" aria-hidden="true" />
       <div className="portal-orb-right" aria-hidden="true" />
 

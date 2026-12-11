@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PortalStyles } from "@/components/portal-styles";
 
 export function AuthShell({
   title,
@@ -11,6 +12,7 @@ export function AuthShell({
 }) {
   return (
     <div className="portal-page">
+      <PortalStyles />
       <div className="portal-orb-left" aria-hidden="true" />
       <div className="portal-orb-right" aria-hidden="true" />
 
