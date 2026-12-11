@@ -47,6 +47,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         rightSlot={
           <>
             <span className="badge">{formatRoleLabel(user.role)}</span>
+            <Link className="btn btn-secondary" href="/profile">
+              My profile
+            </Link>
             <Link className="btn btn-secondary" href="/driver">
               Driver view
             </Link>

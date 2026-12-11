@@ -1,0 +1,292 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth/client";
+import { formatRoleLabel } from "@/lib/auth/roles";
+
+export interface UserProfileData {
+  id: string;
+  staff_id: string | null;
+  phone_number: string | null;
+  email: string | null;
+  full_name: string;
+  gender: string | null;
+  role: string;
+  department_id: string | null;
+  department_name: string | null;
+  account_status: string;
+  license_number: string | null;
+  license_class: string | null;
+  license_expiry_date: string | null;
+}
+
+export interface DepartmentOption {
+  id: string;
+  name: string;
+  org_type: string;
+}
+
+export function ProfileManager({
+  initialProfile,
+  departments,
+  canEditDepartment,
+}: {
+  initialProfile: UserProfileData;
+  departments: DepartmentOption[];
+  canEditDepartment: boolean;
+}) {
+  const router = useRouter();
+  const [fullName, setFullName] = useState(initialProfile.full_name || "");
+  const [phoneNumber, setPhoneNumber] = useState(initialProfile.phone_number || "");
+  const [staffId, setStaffId] = useState(initialProfile.staff_id || "");
+  const [gender, setGender] = useState(initialProfile.gender || "");
+  const [departmentId, setDepartmentId] = useState(initialProfile.department_id || "");
+
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [revokeOthers, setRevokeOthers] = useState(true);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+
+  async function handleProfileSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setProfileError(null);
+    setProfileSuccess(null);
+    setSavingProfile(true);
+
+    try {
+      const payload: Record<string, unknown> = {
+        full_name: fullName.trim(),
+        phone_number: phoneNumber.trim() || null,
+        staff_id: staffId.trim() || null,
+        gender: gender || null,
+      };
+      if (canEditDepartment) {
+        payload.department_id = departmentId || null;
+      }
+
+      const res = await fetch("/api/v1/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setProfileError(data.error || "Could not update profile.");
+        return;
+      }
+
+      setProfileSuccess("Personal details updated.");
+      router.refresh();
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function handlePasswordSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    if (newPassword.length < 8) {
+      setPasswordError("New password must be at least 8 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New password and confirmation do not match.");
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const result = await authClient.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: revokeOthers,
+      });
+      if (result.error) {
+        setPasswordError(result.error.message || "Could not change password.");
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordSuccess("Password updated successfully.");
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : "Could not change password.");
+    } finally {
+      setSavingPassword(false);
+    }
+  }
+
+  return (
+    <div style={{ display: "grid", gap: 18 }}>
+      <div className="card">
+        <div className="row" style={{ justifyContent: "space-between", marginBottom: 14 }}>
+          <div>
+            <h2 style={{ margin: "0 0 4px" }}>Personal details</h2>
+            <p className="muted" style={{ margin: 0 }}>
+              Account role: <strong>{formatRoleLabel(initialProfile.role)}</strong> &middot; Status:{" "}
+              <strong>{initialProfile.account_status}</strong>
+            </p>
+          </div>
+          <span className="badge">{formatRoleLabel(initialProfile.role)}</span>
+        </div>
+
+        <form onSubmit={handleProfileSubmit}>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="p-name">Full Name</label>
+              <input
+                id="p-name"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="p-email">Email Address</label>
+              <input id="p-email" value={initialProfile.email || ""} disabled />
+            </div>
+
+            <div className="field">
+              <label htmlFor="p-phone">Phone Number</label>
+              <input
+                id="p-phone"
+                placeholder="0240000000"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="p-staff">Staff ID</label>
+              <input
+                id="p-staff"
+                placeholder="UHAS-STF-001"
+                value={staffId}
+                onChange={(e) => setStaffId(e.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="p-gender">Gender</label>
+              <select id="p-gender" value={gender} onChange={(e) => setGender(e.target.value)}>
+                <option value="">Not specified</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+                <option value="prefer_not_to_say">Prefer not to say</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="p-dept">Department / Unit</label>
+              {canEditDepartment ? (
+                <select id="p-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+                  <option value="">Unassigned</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} ({d.org_type})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input id="p-dept" value={initialProfile.department_name || "Unassigned"} disabled />
+              )}
+            </div>
+          </div>
+
+          {initialProfile.license_number && (
+            <p className="muted" style={{ marginTop: 4, marginBottom: 14, fontSize: "0.84rem" }}>
+              Driver License: <strong>{initialProfile.license_number}</strong> (Class {initialProfile.license_class},{" "}
+              expires {initialProfile.license_expiry_date})
+            </p>
+          )}
+
+          {profileError && <p className="error">{profileError}</p>}
+          {profileSuccess && (
+            <p style={{ color: "var(--uhas-emerald-600)", fontWeight: 600, marginBottom: 12 }}>{profileSuccess}</p>
+          )}
+
+          <button className="btn" type="submit" disabled={savingProfile}>
+            {savingProfile ? "Saving changes..." : "Save personal details"}
+          </button>
+        </form>
+      </div>
+
+      <div className="card">
+        <h2 style={{ marginTop: 0, marginBottom: 6 }}>Change password</h2>
+        <p className="muted" style={{ marginTop: 0, marginBottom: 16 }}>
+          Enter your current password and choose a new password of at least 8 characters.
+        </p>
+
+        <form onSubmit={handlePasswordSubmit}>
+          <div className="field">
+            <label htmlFor="pw-current">Current Password</label>
+            <input
+              id="pw-current"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+          </div>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="pw-new">New Password</label>
+              <input
+                id="pw-new"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="pw-confirm">Confirm New Password</label>
+              <input
+                id="pw-confirm"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <label className="row" style={{ gap: 8, marginBottom: 14, fontSize: "0.86rem", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={revokeOthers}
+              onChange={(e) => setRevokeOthers(e.target.checked)}
+            />
+            Sign out of other active sessions after changing password
+          </label>
+
+          {passwordError && <p className="error">{passwordError}</p>}
+          {passwordSuccess && (
+            <p style={{ color: "var(--uhas-emerald-600)", fontWeight: 600, marginBottom: 12 }}>{passwordSuccess}</p>
+          )}
+
+          <button className="btn" type="submit" disabled={savingPassword}>
+            {savingPassword ? "Updating password..." : "Update password"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

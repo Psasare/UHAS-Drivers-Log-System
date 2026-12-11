@@ -57,6 +57,9 @@ export default async function DashboardPage() {
         subtitle="Operations Dashboard"
         rightSlot={
           <>
+            <Link className="btn btn-secondary" href="/profile">
+              My profile
+            </Link>
             <Link className="btn btn-secondary" href="/driver">
               Driver console
             </Link>

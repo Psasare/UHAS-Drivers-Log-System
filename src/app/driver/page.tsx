@@ -22,6 +22,9 @@ export default async function DriverPage() {
         subtitle={`Driver · ${user.full_name}`}
         rightSlot={
           <>
+            <Link className="btn btn-secondary" href="/profile">
+              My profile
+            </Link>
             <Link className="btn btn-secondary" href="/driver/fuel">
               Log fuel
             </Link>
