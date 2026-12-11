@@ -8,9 +8,16 @@ interface NavItem {
   label: string;
 }
 
-export function AdminNav({ canAudit }: { canAudit: boolean }) {
+export function AdminNav({
+  canAudit,
+  canManageUsers = false,
+}: {
+  canAudit: boolean;
+  canManageUsers?: boolean;
+}) {
   const pathname = usePathname();
   const items: NavItem[] = [
+    ...(canManageUsers ? [{ href: "/admin/users", label: "Users" }] : []),
     { href: "/admin/vehicles", label: "Vehicles" },
     { href: "/admin/drivers", label: "Drivers" },
     { href: "/admin/tracking", label: "Map Tracking" },

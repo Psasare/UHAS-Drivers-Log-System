@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
-import { ADMIN_VIEW_ROLES } from "@/lib/auth/rbac";
+import { ADMIN_MANAGER_ROLES, ADMIN_VIEW_ROLES } from "@/lib/auth/rbac";
 import { syncFleetUser } from "@/lib/db";
 import { BrandHeader } from "@/components/uhas-brand";
 import { AdminNav } from "@/components/admin-nav";
@@ -36,6 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const canAudit = ["fleet_officer", "it_admin", "management_auditor"].includes(user.role);
+  const canManageUsers = ADMIN_MANAGER_ROLES.includes(user.role);
 
   return (
     <>
@@ -69,7 +70,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </div>
           </div>
 
-          <AdminNav canAudit={canAudit} />
+          <AdminNav canAudit={canAudit} canManageUsers={canManageUsers} />
         </div>
 
         {children}

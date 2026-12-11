@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
+    "admin:create": "node --env-file=.env.local scripts/create-admin.mjs",
     "admin:promote": "node --env-file=.env.local scripts/promote-admin.mjs",
     "jobs:daily-alerts": "node --env-file=.env.local scripts/run-jobs.mjs daily-alerts",
     "jobs:retention": "node --env-file=.env.local scripts/run-jobs.mjs retention-cleanup"

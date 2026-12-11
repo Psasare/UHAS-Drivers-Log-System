@@ -37,14 +37,8 @@ async function main() {
     const fullName = neonUser.rows[0]?.name || email.split("@")[0];
 
     const res = await pool.query(
-      `INSERT INTO public.users (auth_user_id, email, full_name, role, department_id)
-       VALUES (
-         $1,
-         $2,
-         $3,
-         $4,
-         (SELECT id FROM public.departments WHERE code = 'UHAS-IT' AND archived_at IS NULL LIMIT 1)
-       )
+      `INSERT INTO public.users (auth_user_id, email, full_name, role)
+       VALUES ($1, $2, $3, $4)
        ON CONFLICT (email) DO UPDATE
          SET role = EXCLUDED.role,
              auth_user_id = COALESCE(public.users.auth_user_id, EXCLUDED.auth_user_id),
