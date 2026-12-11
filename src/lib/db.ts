@@ -109,13 +109,7 @@ export async function syncFleetUser(authUser: {
 
   const inserted = await query<FleetUserRow>(
     `INSERT INTO public.users (auth_user_id, email, full_name, role, department_id)
-     VALUES (
-       $1,
-       $2,
-       $3,
-       'driver',
-       (SELECT id FROM public.departments WHERE code = 'UHAS-TRANS' AND archived_at IS NULL LIMIT 1)
-     )
+     VALUES ($1, $2, $3, 'driver', NULL)
      ON CONFLICT (auth_user_id) DO UPDATE
        SET email = EXCLUDED.email, updated_at = NOW()
      RETURNING id, auth_user_id, email, full_name, role, department_id, account_status, is_disabled`,

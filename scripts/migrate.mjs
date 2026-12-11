@@ -43,24 +43,6 @@ async function runMigration() {
       ));
     `);
 
-    await client.query(
-      `INSERT INTO departments (name, org_type, code)
-       VALUES
-         ('Transport & Fleet Unit', 'unit', 'UHAS-TRANS'),
-         ('IT Directorate', 'directorate', 'UHAS-IT'),
-         ('School of Medicine', 'department', 'UHAS-SOM')
-       ON CONFLICT (code) DO NOTHING;`
-    );
-
-    await client.query(
-      `INSERT INTO uhas_locations (name, category, latitude, longitude, radius_meters)
-       VALUES
-         ('Phase 1 Main Campus', 'campus', 6.6009, 0.4832, 300),
-         ('Phase 2 Sonam Block', 'academic_block', 6.6124, 0.4918, 250),
-         ('Ho Teaching Hospital', 'hospital', 6.6054, 0.4667, 250)
-       ON CONFLICT (name) DO NOTHING;`
-    );
-
     await client.query("COMMIT");
 
     const { rows } = await client.query(

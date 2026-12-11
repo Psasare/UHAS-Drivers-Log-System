@@ -27,10 +27,13 @@ async function resolveDepartmentId(
   if (vehicleDepartmentId) return vehicleDepartmentId;
   if (userDepartmentId) return userDepartmentId;
   const fallback = await client.query<{ id: string }>(
-    `SELECT id FROM public.departments WHERE archived_at IS NULL ORDER BY (code = 'UHAS-TRANS') DESC, created_at ASC LIMIT 1`
+    `SELECT id FROM public.departments WHERE archived_at IS NULL ORDER BY created_at ASC LIMIT 1`
   );
   if (!fallback.rows[0]) {
-    throw new DomainError("No active department found for maintenance record.", 400);
+    throw new DomainError(
+      "No active UHAS department exists yet. Ask a System Admin to add departments in Fleet Administration.",
+      400
+    );
   }
   return fallback.rows[0].id;
 }

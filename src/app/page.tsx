@@ -1,22 +1,11 @@
 import Link from "next/link";
 import { auth } from "@/lib/auth/server";
-import { query } from "@/lib/db";
 import { BrandHeader } from "@/components/uhas-brand";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [{ data: session }, dbStatus] = await Promise.all([
-    auth.getSession(),
-    query<{ departments_count: string; locations_count: string; vehicles_count: string }>(
-      `SELECT
-         (SELECT COUNT(*)::text FROM public.departments WHERE archived_at IS NULL) AS departments_count,
-         (SELECT COUNT(*)::text FROM public.uhas_locations WHERE is_active = TRUE AND archived_at IS NULL) AS locations_count,
-         (SELECT COUNT(*)::text FROM public.vehicles WHERE archived_at IS NULL) AS vehicles_count`
-    ),
-  ]);
-
-  const counts = dbStatus.rows[0];
+  const { data: session } = await auth.getSession();
 
   return (
     <>
@@ -82,27 +71,6 @@ export default async function HomePage() {
                 </Link>
               </>
             )}
-          </div>
-
-          <div className="hero-telemetry">
-            <div>
-              <div className="telemetry-label">Departments and units</div>
-              <div className="telemetry-value">{counts?.departments_count ?? "0"}</div>
-            </div>
-            <div>
-              <div className="telemetry-label">Campus &amp; duty points</div>
-              <div className="telemetry-value">{counts?.locations_count ?? "0"}</div>
-            </div>
-            <div>
-              <div className="telemetry-label">Assigned vehicles</div>
-              <div className="telemetry-value">{counts?.vehicles_count ?? "0"}</div>
-            </div>
-            <div>
-              <div className="telemetry-label">Account status</div>
-              <div className="telemetry-value" style={{ fontSize: "1.15rem", paddingTop: 6 }}>
-                {session?.user ? "Signed in" : "Not signed in"}
-              </div>
-            </div>
           </div>
         </section>
 
