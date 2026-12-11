@@ -128,7 +128,7 @@ export async function generatePdfReport(report: FleetReportData): Promise<Buffer
   } else {
     for (const d of report.by_department) {
       drawLine(
-        `${d.department_name} — Trips: ${d.trips_count}, Distance: ${d.distance_km} km, Fuel: ${d.fuel_litres} L (GHS ${d.fuel_cost.toFixed(2)}), Maint: GHS ${d.maintenance_cost.toFixed(2)}`,
+        `${d.department_name}: Trips: ${d.trips_count}, Distance: ${d.distance_km} km, Fuel: ${d.fuel_litres} L (GHS ${d.fuel_cost.toFixed(2)}), Maint: GHS ${d.maintenance_cost.toFixed(2)}`,
         { size: 9 }
       );
     }
@@ -141,7 +141,7 @@ export async function generatePdfReport(report: FleetReportData): Promise<Buffer
   } else {
     for (const v of report.by_vehicle) {
       drawLine(
-        `${v.registration_number} (${v.make_model}) — Trips: ${v.trips_count}, Dist: ${v.distance_km} km, Fuel: ${v.fuel_litres} L (GHS ${v.fuel_cost.toFixed(2)}), km/L: ${v.avg_km_per_litre ?? "N/A"}, Maint: GHS ${v.maintenance_cost.toFixed(2)}`,
+        `${v.registration_number} (${v.make_model}): Trips: ${v.trips_count}, Dist: ${v.distance_km} km, Fuel: ${v.fuel_litres} L (GHS ${v.fuel_cost.toFixed(2)}), km/L: ${v.avg_km_per_litre ?? "N/A"}, Maint: GHS ${v.maintenance_cost.toFixed(2)}`,
         { size: 9 }
       );
     }
@@ -154,7 +154,7 @@ export async function generatePdfReport(report: FleetReportData): Promise<Buffer
   } else {
     for (const dr of report.by_driver) {
       drawLine(
-        `${dr.driver_name} — Trips: ${dr.trips_count}, Dist: ${dr.distance_km} km, Fuel Spend: GHS ${dr.fuel_cost.toFixed(2)}`,
+        `${dr.driver_name}: Trips: ${dr.trips_count}, Dist: ${dr.distance_km} km, Fuel Spend: GHS ${dr.fuel_cost.toFixed(2)}`,
         { size: 9 }
       );
     }

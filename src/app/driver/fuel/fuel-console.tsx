@@ -193,13 +193,13 @@ export function FuelConsole() {
       const flags = json.anomalies?.length || 0;
       setNotice(
         `Fuel recorded (${json.fuel_entry.litres_normalized} L${kmL ? ` · ${kmL} km/L` : ""})${
-          flags > 0 ? ` — ${flags} review flag(s) raised; you can add an explanation below.` : "."
+          flags > 0 ? ` (${flags} review flag(s) raised; you can add an explanation below).` : "."
         }`
       );
       await loadData();
     } catch {
       await enqueueOfflineMutation("FUEL_CREATE", payload, { idempotencyKey: key, clientOccurredAt: nowIso });
-      setNotice("Connection dropped — fuel entry saved offline and queued for sync.");
+      setNotice("Connection dropped. Fuel entry saved offline and queued for sync.");
     } finally {
       setBusy(false);
     }
@@ -290,7 +290,7 @@ export function FuelConsole() {
               >
                 {vehicles.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.registration_number} — {v.make} {v.model} (Tank: {v.tank_capacity_litres} L)
+                    {v.registration_number} - {v.make} {v.model} (Tank: {v.tank_capacity_litres} L)
                   </option>
                 ))}
               </select>
@@ -410,7 +410,7 @@ export function FuelConsole() {
         <div className="card">
           <h2 style={{ marginTop: 0 }}>Review Flags ({anomalies.length})</h2>
           <p className="muted" style={{ marginTop: 0 }}>
-            A flag asks for a review—add a short note to explain unusual readings.
+            A flag asks for a review. Add a short note to explain unusual readings.
           </p>
           {anomalies.map((a) => (
             <div key={a.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
@@ -487,7 +487,7 @@ export function FuelConsole() {
                         GHS {entry.total_cost}
                       </div>
                     </td>
-                    <td>{entry.computed_km_per_litre ? `${entry.computed_km_per_litre}` : "—"}</td>
+                    <td>{entry.computed_km_per_litre ? `${entry.computed_km_per_litre}` : "-"}</td>
                     <td>
                       <span
                         className={

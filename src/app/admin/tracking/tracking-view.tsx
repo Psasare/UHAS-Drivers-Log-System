@@ -250,7 +250,7 @@ export function TrackingView({
                 {selectedTrip.status === "in_progress" ? "Live trip in progress" : "Completed trip"}
               </span>
               <h2 style={{ margin: "8px 0 4px" }}>
-                {selectedTrip.vehicle_registration} — {selectedTrip.driver_name}
+                {selectedTrip.vehicle_registration} - {selectedTrip.driver_name}
               </h2>
               <p className="muted" style={{ margin: 0 }}>
                 {selectedTrip.department_name} &middot; {selectedTrip.purpose.replaceAll("_", " ")} &middot;{" "}
@@ -263,7 +263,7 @@ export function TrackingView({
                 <div className="muted" style={{ fontSize: "0.78rem" }}>
                   Odometer distance
                 </div>
-                <strong>{selectedTrip.official_distance_km ? `${selectedTrip.official_distance_km} km` : "—"}</strong>
+                <strong>{selectedTrip.official_distance_km ? `${selectedTrip.official_distance_km} km` : "-"}</strong>
               </div>
               <div style={{ textAlign: "right" }}>
                 <div className="muted" style={{ fontSize: "0.78rem" }}>
@@ -325,7 +325,7 @@ export function TrackingView({
                         </div>
                       </td>
                       <td>
-                        {t.official_distance_km ? `${t.official_distance_km} km` : "—"}
+                        {t.official_distance_km ? `${t.official_distance_km} km` : "-"}
                         {t.gps_checkpoint_distance_km && (
                           <div className="muted" style={{ fontSize: "0.78rem" }}>
                             GPS: {t.gps_checkpoint_distance_km} km

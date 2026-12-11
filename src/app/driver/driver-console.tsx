@@ -678,7 +678,7 @@ export function DriverConsole() {
       setEndNotes("");
       setNotice(
         `Trip completed (${json.trip.official_distance_km} km)${
-          json.anomaly_raised ? " — flagged for distance review." : "."
+          json.anomaly_raised ? " (flagged for distance review)." : "."
         }`
       );
       await loadBootstrap();
@@ -880,7 +880,7 @@ export function DriverConsole() {
                 >
                   {data.available_vehicles.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.registration_number} — {v.make} {v.model} ({v.current_odometer_km} km)
+                      {v.registration_number} - {v.make} {v.model} ({v.current_odometer_km} km)
                     </option>
                   ))}
                 </select>
@@ -982,7 +982,7 @@ export function DriverConsole() {
                 <strong>{activeTrip.start_odometer_km} km</strong> &middot; Foreground GPS points:{" "}
                 <strong>{breadcrumbsSent}</strong>
                 <br />
-                Safe to lock your phone while driving—odometer + start/end GPS checkpoints are primary.
+                Safe to lock your phone while driving. Odometer and start/end GPS checkpoints are primary.
               </p>
 
               <div className="gps-box">
@@ -1031,7 +1031,7 @@ export function DriverConsole() {
                 </div>
                 <div className="field">
                   <label htmlFor="et-notes">
-                    Notes {activeShift.vehicle_odometer_status === "faulty" ? "(required — odometer faulty)" : "(optional)"}
+                    Notes {activeShift.vehicle_odometer_status === "faulty" ? "(required, odometer faulty)" : "(optional)"}
                   </label>
                   <input
                     id="et-notes"
@@ -1200,7 +1200,7 @@ export function DriverConsole() {
                             <strong>{t.start_place_name}</strong> &rarr; {t.end_place_name || "In progress"}
                           </td>
                           <td>{t.purpose}</td>
-                          <td>{t.official_distance_km ? `${t.official_distance_km} km` : "—"}</td>
+                          <td>{t.official_distance_km ? `${t.official_distance_km} km` : "-"}</td>
                           <td>
                             <span className={t.status === "completed" ? "badge" : "badge badge-warn"}>{t.status}</span>
                           </td>
@@ -1216,7 +1216,7 @@ export function DriverConsole() {
                                 Maps
                               </a>
                             ) : (
-                              <span className="muted">—</span>
+                              <span className="muted">-</span>
                             )}
                           </td>
                         </tr>

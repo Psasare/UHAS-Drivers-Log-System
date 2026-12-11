@@ -115,7 +115,7 @@ export function FuelReviewManager({
                   <td>
                     {entry.odometer_km} km
                     <div className="muted" style={{ fontSize: "0.78rem" }}>
-                      {entry.computed_km_per_litre ? `${entry.computed_km_per_litre} km/L` : "—"}
+                      {entry.computed_km_per_litre ? `${entry.computed_km_per_litre} km/L` : "-"}
                     </div>
                   </td>
                   <td>

@@ -168,7 +168,7 @@ export function ExpensesConsole() {
       await loadData();
     } catch {
       await enqueueOfflineMutation("EXPENSE_CREATE", payload, { idempotencyKey: key, clientOccurredAt: nowIso });
-      setNotice("Connection dropped — vehicle expense saved offline for sync.");
+      setNotice("Connection dropped. Vehicle expense saved offline for sync.");
     } finally {
       setBusy(false);
     }
@@ -211,7 +211,7 @@ export function ExpensesConsole() {
               >
                 {vehicles.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.registration_number} — {v.make} {v.model}
+                    {v.registration_number} - {v.make} {v.model}
                   </option>
                 ))}
               </select>

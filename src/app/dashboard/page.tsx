@@ -207,7 +207,7 @@ export default async function DashboardPage() {
                           <strong>{dept.name}</strong>
                         </td>
                         <td>{dept.org_type}</td>
-                        <td>{dept.code ? <code>{dept.code}</code> : <span className="muted">—</span>}</td>
+                        <td>{dept.code ? <code>{dept.code}</code> : <span className="muted">-</span>}</td>
                       </tr>
                     ))}
                   </tbody>

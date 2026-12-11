@@ -130,7 +130,7 @@ export function MaintenanceManager({
                 <select id="m-veh" required value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
                   {vehicles.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.registration_number} — {v.make} {v.model}
+                      {v.registration_number} - {v.make} {v.model}
                     </option>
                   ))}
                 </select>
@@ -221,7 +221,7 @@ export function MaintenanceManager({
                       {entry.description}
                       {(entry.workshop_name || entry.parts_replaced) && (
                         <div className="muted" style={{ fontSize: "0.78rem" }}>
-                          {entry.workshop_name || "—"} {entry.parts_replaced ? `· Items: ${entry.parts_replaced}` : ""}
+                          {entry.workshop_name || "-"} {entry.parts_replaced ? `· Items: ${entry.parts_replaced}` : ""}
                         </div>
                       )}
                       {entry.receipt_photo_key && (
@@ -261,7 +261,7 @@ export function MaintenanceManager({
                             Approve
                           </button>
                         ) : (
-                          <span className="muted">—</span>
+                          <span className="muted">-</span>
                         )}
                       </td>
                     )}

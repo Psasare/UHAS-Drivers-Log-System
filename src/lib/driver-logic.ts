@@ -251,7 +251,7 @@ export async function checkInShift(params: {
     let issueReport = null;
     if (hasChecklistProblem) {
       const description = `Pre-trip checklist problem(s): ${problems.join(", ")}${
-        params.conditionNotes ? ` — ${params.conditionNotes}` : ""
+        params.conditionNotes ? `: ${params.conditionNotes}` : ""
       }`;
       const issueRes = await client.query(
         `INSERT INTO public.maintenance_entries (

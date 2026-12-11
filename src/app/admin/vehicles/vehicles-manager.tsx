@@ -329,7 +329,7 @@ export function VehiclesManager({
                         {v.assigned_department_name || "No department"}
                       </div>
                     </td>
-                    <td>{v.next_service_due_date || <span className="muted">—</span>}</td>
+                    <td>{v.next_service_due_date || <span className="muted">-</span>}</td>
                     {canManage && (
                       <td>
                         <button

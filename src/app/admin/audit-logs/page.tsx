@@ -70,14 +70,14 @@ export default async function AdminAuditLogsPage() {
                   <td style={{ whiteSpace: "nowrap" }}>{row.occurred_at}</td>
                   <td>
                     {row.actor_name || "System"}{" "}
-                    <span className="muted">({row.actor_role || "—"})</span>
+                    <span className="muted">({row.actor_role || "-"})</span>
                   </td>
                   <td>
                     <span className="badge">{row.action}</span>
                   </td>
                   <td>{row.entity_type}</td>
                   <td>
-                    <code>{row.entity_id || "—"}</code>
+                    <code>{row.entity_id || "-"}</code>
                   </td>
                 </tr>
               ))

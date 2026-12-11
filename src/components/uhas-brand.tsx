@@ -24,7 +24,7 @@ export function UhasFullLogo({
   return (
     <img
       src="/images/uhas-logo.png"
-      alt="University of Health and Allied Sciences — Health for Development"
+      alt="University of Health and Allied Sciences - Health for Development"
       width={width}
       height={height}
       className={className}

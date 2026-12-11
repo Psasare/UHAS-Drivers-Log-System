@@ -1,4 +1,4 @@
-# UHAS Fleet & Driver Activity System — REST API & Sync Contract (V1)
+# UHAS Fleet & Driver Activity System: REST API & Sync Contract (V1)
 
 All endpoints live under `/api/v1` over HTTPS and return JSON (`application/json`), except file uploads (`multipart/form-data`) and report exports (`.xlsx`, `.pdf`).
 
@@ -72,30 +72,30 @@ Accepts an ordered array of offline mutations queued in IndexedDB while the driv
 ## 5. Daily Shifts, Trips, Fuel & Maintenance
 
 ### Shifts & Trips
-* `GET /shifts/open` — Returns current open shift or unclosed shift from a prior date.
-* `POST /shifts/check-in` — Creates `daily_shifts` row (`opening_odometer_km`, `checklist_json`). If any checklist item is `"problem"`, automatically creates a `maintenance_entries` row (`work_type = 'driver_issue_report'`) and an alert for `fleet_officer`.
-* `POST /shifts/:id/check-out` — Sets `closing_odometer_km`, `status = 'closed'`, updates `vehicles.current_odometer_km`.
-* `POST /trips/start` — Captures start GPS checkpoint + `start_odometer_km` + resolved `start_place_name`.
-* `POST /trips/:id/breadcrumbs` — Appends filtered foreground GPS points (`accuracy <= 50m`).
-* `POST /trips/:id/end` — Captures end GPS checkpoint + `end_odometer_km`, computes `gps_checkpoint_distance_km` and `official_distance_km`, checks for `gps_odometer_mismatch`.
+* `GET /shifts/open`: Returns current open shift or unclosed shift from a prior date.
+* `POST /shifts/check-in`: Creates `daily_shifts` row (`opening_odometer_km`, `checklist_json`). If any checklist item is `"problem"`, automatically creates a `maintenance_entries` row (`work_type = 'driver_issue_report'`) and an alert for `fleet_officer`.
+* `POST /shifts/:id/check-out`: Sets `closing_odometer_km`, `status = 'closed'`, updates `vehicles.current_odometer_km`.
+* `POST /trips/start`: Captures start GPS checkpoint + `start_odometer_km` + resolved `start_place_name`.
+* `POST /trips/:id/breadcrumbs`: Appends filtered foreground GPS points (`accuracy <= 50m`).
+* `POST /trips/:id/end`: Captures end GPS checkpoint + `end_odometer_km`, computes `gps_checkpoint_distance_km` and `official_distance_km`, checks for `gps_odometer_mismatch`.
 
 ### Fuel & Maintenance
-* `POST /fuel` — Records fuel purchase (`original_quantity`, `original_unit`, `is_full_tank`, `odometer_km`, `receipt_photo_key`). Normalizes to litres, evaluates tank capacity / rapid repeat / rollback / `km/L` span rules.
-* `PATCH /fuel/:id` — Driver may edit **only** when `approval_status = 'needs_correction'`; resets status to `'submitted'` and logs `before_data`/`after_data` in `audit_logs`.
-* `POST /fuel/:id/review` — (`fleet_officer`, `it_admin`) Transitions to `approved`, `needs_correction`, or `rejected` with `review_note`.
-* `POST /maintenance` & `POST /maintenance/:id/review` — Same state machine; approving a `routine_service` entry updates `vehicles.next_service_due_date` / `next_service_due_km`.
+* `POST /fuel`: Records fuel purchase (`original_quantity`, `original_unit`, `is_full_tank`, `odometer_km`, `receipt_photo_key`). Normalizes to litres, evaluates tank capacity / rapid repeat / rollback / `km/L` span rules.
+* `PATCH /fuel/:id`: Driver may edit **only** when `approval_status = 'needs_correction'`; resets status to `'submitted'` and logs `before_data`/`after_data` in `audit_logs`.
+* `POST /fuel/:id/review`: (`fleet_officer`, `it_admin`) Transitions to `approved`, `needs_correction`, or `rejected` with `review_note`.
+* `POST /maintenance` & `POST /maintenance/:id/review`: Same state machine; approving a `routine_service` entry updates `vehicles.next_service_due_date` / `next_service_due_km`.
 
 ---
 
 ## 6. Fleet Admin, Anomalies, Alerts & Reports
 
-* `GET/POST/PATCH/DELETE(archive) /vehicles` — (`fleet_officer`, `it_admin`; read-only for scoped roles).
-* `GET/POST/PATCH/DELETE(archive) /drivers` — (`fleet_officer`, `it_admin`).
-* `GET/POST/PATCH /locations` — Manage named `uhas_locations` (Phase 1, Phase 2, Sonam Block, etc.).
-* `GET /anomalies` & `POST /anomalies/:id/resolve` — Drivers can attach `driver_explanation`; `fleet_officer` marks `acknowledged | resolved | dismissed`.
-* `GET /alerts` & `POST /alerts/:id/read` — Scoped alerts for the logged-in user/role.
-* `GET /reports/summary?from=&to=&department_id=&vehicle_id=&driver_id=` — Enforces role scoping before aggregating fuel cost, `km/L`, official distance, trip counts, and maintenance spend.
-* `GET /reports/export?format=xlsx|pdf&...` — Streams scoped Excel or PDF management report.
+* `GET/POST/PATCH/DELETE(archive) /vehicles`: (`fleet_officer`, `it_admin`; read-only for scoped roles).
+* `GET/POST/PATCH/DELETE(archive) /drivers`: (`fleet_officer`, `it_admin`).
+* `GET/POST/PATCH /locations`: Manage named `uhas_locations` (Phase 1, Phase 2, Sonam Block, etc.).
+* `GET /anomalies` & `POST /anomalies/:id/resolve`: Drivers can attach `driver_explanation`; `fleet_officer` marks `acknowledged | resolved | dismissed`.
+* `GET /alerts` & `POST /alerts/:id/read`: Scoped alerts for the logged-in user/role.
+* `GET /reports/summary?from=&to=&department_id=&vehicle_id=&driver_id=`: Enforces role scoping before aggregating fuel cost, `km/L`, official distance, trip counts, and maintenance spend.
+* `GET /reports/export?format=xlsx|pdf&...`: Streams scoped Excel or PDF management report.
 
 ---
 

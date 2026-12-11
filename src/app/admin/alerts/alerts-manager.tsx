@@ -104,7 +104,7 @@ export function AlertsManager({
                       {a.message}
                     </div>
                   </td>
-                  <td>{a.due_date || "—"}</td>
+                  <td>{a.due_date || "-"}</td>
                   <td>
                     {a.is_read ? (
                       <span className="muted">Read</span>

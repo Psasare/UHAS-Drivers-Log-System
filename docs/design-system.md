@@ -1,4 +1,4 @@
-# UHAS Fleet System — Design System & Visual Direction
+# UHAS Fleet System: Design System & Visual Direction
 
 ## Direction
 An Apple-inspired, high-craft operational web application grounded in the **University of Health and Allied Sciences (UHAS), Ho** brand identity. Calm luminous surfaces, disciplined whitespace, frosted glass navigation chrome, tactile mobile-first controls for drivers in bright sunlight, and crisp tabular precision for Fleet Officers and Management.

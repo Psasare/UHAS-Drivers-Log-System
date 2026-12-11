@@ -203,10 +203,10 @@ export function DriversManager({
                     <td>
                       {d.phone_number || <span className="muted">No phone</span>}
                       <div className="muted" style={{ fontSize: "0.78rem" }}>
-                        {d.email || "—"}
+                        {d.email || "-"}
                       </div>
                     </td>
-                    <td>{d.department_name || <span className="muted">—</span>}</td>
+                    <td>{d.department_name || <span className="muted">-</span>}</td>
                     <td>
                       {d.license_number ? (
                         <>

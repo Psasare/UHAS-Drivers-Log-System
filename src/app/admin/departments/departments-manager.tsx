@@ -130,7 +130,7 @@ export function DepartmentsManager({
                     <strong>{d.name}</strong>
                   </td>
                   <td>{d.org_type}</td>
-                  <td>{d.code || <span className="muted">—</span>}</td>
+                  <td>{d.code || <span className="muted">-</span>}</td>
                   {canManage && (
                     <td>
                       <button className="btn btn-danger" type="button" onClick={() => handleArchive(d.id)}>

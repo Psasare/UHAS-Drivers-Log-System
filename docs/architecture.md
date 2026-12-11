@@ -1,4 +1,4 @@
-# UHAS Fleet, Fuel and Driver Activity Tracking System — Technical Architecture
+# UHAS Fleet, Fuel and Driver Activity Tracking System: Technical Architecture
 
 **Status:** Approved Technical Baseline (V1)  
 **Scope:** Core V1 Fleet, Fuel, Maintenance, Daily Activity & Reporting PWA  
@@ -56,7 +56,7 @@
     * `idempotency_key` (client-generated UUID v4)
     * `client_occurred_at` (ISO timestamp from device)
   * **Photo Handling:** Passport and receipt photos are resized/compressed on-device (`<= 1200px`, JPEG/WebP ~150 KB, EXIF stripped) before queuing in IndexedDB. JSON metadata syncs first; media uploads retry independently with exponential backoff.
-  * **No Live Map Tiles Required for Drivers:** Driver screens show resolved location cards (`Phase 2 — Sonam Block`, `GPS Locked ±12m`) rather than downloading map tiles on mobile data.
+  * **No Live Map Tiles Required for Drivers:** Driver screens show resolved location cards (`Phase 2 - Sonam Block`, `GPS Locked ±12m`) rather than downloading map tiles on mobile data.
 
 ### 3.2 GPS, Location Resolution & Distance Rules
 * **Trip Start & End:** Acquire high-accuracy GPS fix (`enableHighAccuracy: true`) when the driver taps **Start Trip** and **End Trip**.

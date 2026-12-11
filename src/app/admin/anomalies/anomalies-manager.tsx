@@ -88,7 +88,7 @@ export function AnomaliesManager({
                   <td>
                     <strong>{a.vehicle_registration}</strong>
                     <div className="muted" style={{ fontSize: "0.78rem" }}>
-                      {a.driver_name || "—"}
+                      {a.driver_name || "-"}
                     </div>
                   </td>
                   <td>

@@ -58,7 +58,7 @@ export default async function HomePage() {
           <h1 className="hero-title">Daily activity and expense logs for UHAS drivers.</h1>
           <p className="hero-lead">
             Record every shift, vehicle condition check, official duty, fuel purchase, and day-to-day car expense on
-            assigned university vehicles—from washing, tolls, and tyre repairs to workshop servicing and monthly
+            assigned university vehicles, from washing, tolls, and tyre repairs to workshop servicing and monthly
             department summaries.
           </p>
 
@@ -98,7 +98,7 @@ export default async function HomePage() {
           <div className="feature-panel">
             <h2 className="section-title">What UHAS drivers record each day</h2>
             <p className="muted" style={{ margin: 0 }}>
-              Drivers log their full working day directly from their phone—replacing paper logbooks and scattered
+              Drivers log their full working day directly from their phone, replacing paper logbooks and scattered
               receipts across departments, directorates, and institutes.
             </p>
             <ul className="feature-list">
@@ -127,7 +127,7 @@ export default async function HomePage() {
                   <strong>Daily duties, errands, and official runs</strong>
                   <div className="muted">
                     Record staff transport, clinical outreach, deliveries, passengers carried, start and end places, and
-                    activity notes—even without mobile signal.
+                    activity notes, even without mobile signal.
                   </div>
                 </div>
               </li>

@@ -109,7 +109,7 @@ export function ReportsViewer({
         </div>
         <div className="card">
           <div className="muted">Avg km/L</div>
-          <div className="stat-value">{report.summary.avg_km_per_litre ?? "—"}</div>
+          <div className="stat-value">{report.summary.avg_km_per_litre ?? "-"}</div>
         </div>
         <div className="card">
           <div className="muted">Maintenance (GHS)</div>
@@ -180,7 +180,7 @@ export function ReportsViewer({
                     <td>{v.trips_count}</td>
                     <td>{v.distance_km}</td>
                     <td>{v.fuel_litres}</td>
-                    <td>{v.avg_km_per_litre ?? "—"}</td>
+                    <td>{v.avg_km_per_litre ?? "-"}</td>
                     <td>{v.fuel_cost.toFixed(2)}</td>
                     <td>{v.maintenance_cost.toFixed(2)}</td>
                   </tr>
