@@ -21,11 +21,12 @@ export default async function HomePage() {
   return (
     <>
       <BrandHeader
+        subtitle="Vehicle & Driver Activity Log"
         rightSlot={
           session?.user ? (
             <>
               <Link className="btn btn-secondary" href="/driver">
-                Driver console
+                Driver logbook
               </Link>
               <Link className="btn" href="/dashboard">
                 Open dashboard
@@ -51,26 +52,30 @@ export default async function HomePage() {
             University of Health and Allied Sciences, Ho
           </div>
 
-          <h1 className="hero-title">Fleet clarity from campus gate to monthly audit.</h1>
+          <h1 className="hero-title">Daily activity and expense logs for UHAS drivers.</h1>
           <p className="hero-lead">
-            One quiet, offline-ready workspace for UHAS drivers to log daily check-ins, GPS checkpoints, and fuel
-            receipts, and for Transport Officers and Management to verify efficiency and export reports in seconds.
+            Record every shift, vehicle condition check, official duty, fuel purchase, and day-to-day car expense on
+            assigned university vehicles—from washing, tolls, and tyre repairs to workshop servicing and monthly
+            department summaries.
           </p>
 
           <div className="row">
             {session?.user ? (
               <>
-                <Link className="btn btn-hero-gold" href="/dashboard">
-                  Open dashboard
+                <Link className="btn btn-hero-gold" href="/driver">
+                  Open driver logbook
                 </Link>
-                <Link className="btn btn-hero-ghost" href="/driver">
-                  Start driver shift
+                <Link className="btn btn-hero-ghost" href="/driver/expenses">
+                  Log vehicle expense
+                </Link>
+                <Link className="btn btn-hero-ghost" href="/dashboard">
+                  Dashboard
                 </Link>
               </>
             ) : (
               <>
                 <Link className="btn btn-hero-gold" href="/auth/sign-in">
-                  Sign in to workspace
+                  Sign in
                 </Link>
                 <Link className="btn btn-hero-ghost" href="/auth/sign-up">
                   Create account
@@ -81,32 +86,32 @@ export default async function HomePage() {
 
           <div className="hero-telemetry">
             <div>
-              <div className="telemetry-label">Active departments</div>
+              <div className="telemetry-label">Departments and units</div>
               <div className="telemetry-value">{counts?.departments_count ?? "0"}</div>
             </div>
             <div>
-              <div className="telemetry-label">Named campus locations</div>
+              <div className="telemetry-label">Campus &amp; duty points</div>
               <div className="telemetry-value">{counts?.locations_count ?? "0"}</div>
             </div>
             <div>
-              <div className="telemetry-label">Registered vehicles</div>
+              <div className="telemetry-label">Assigned vehicles</div>
               <div className="telemetry-value">{counts?.vehicles_count ?? "0"}</div>
             </div>
             <div>
-              <div className="telemetry-label">Session status</div>
+              <div className="telemetry-label">Account status</div>
               <div className="telemetry-value" style={{ fontSize: "1.15rem", paddingTop: 6 }}>
-                {session?.user ? "Signed in" : "Ready"}
+                {session?.user ? "Signed in" : "Not signed in"}
               </div>
             </div>
           </div>
         </section>
 
-        <section className="feature-band" aria-label="System capabilities">
+        <section className="feature-band" aria-label="System workflows">
           <div className="feature-panel">
-            <h2 className="section-title">Designed for drivers on the road</h2>
+            <h2 className="section-title">What UHAS drivers record each day</h2>
             <p className="muted" style={{ margin: 0 }}>
-              Large tactile controls that work without mobile signal between Phase 1, Phase 2, and Ho Teaching Hospital,
-              then sync cleanly once coverage returns.
+              Drivers log their full working day directly from their phone—replacing paper logbooks and scattered
+              receipts across departments, directorates, and institutes.
             </p>
             <ul className="feature-list">
               <li>
@@ -117,41 +122,50 @@ export default async function HomePage() {
                   </svg>
                 </span>
                 <div>
-                  <strong>30-second pre-trip check</strong>
-                  <div className="muted">Flagging a vehicle issue immediately alerts the Fleet Officer.</div>
+                  <strong>Opening check-in and vehicle inspection</strong>
+                  <div className="muted">
+                    Log opening and closing odometer readings plus a quick tyre, brake, light, fluid, and body check
+                    that notifies the Transport Officer when faults appear.
+                  </div>
                 </div>
               </li>
               <li>
                 <span className="feature-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                    <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
-                    <circle cx="12" cy="9.5" r="2.5" />
+                    <path d="M5 7h14M5 12h14M5 17h9" strokeLinecap="round" />
                   </svg>
                 </span>
                 <div>
-                  <strong>Checkpoint GPS plus odometer truth</strong>
-                  <div className="muted">Matches named UHAS locations without draining phone battery all day.</div>
+                  <strong>Daily duties, errands, and official runs</strong>
+                  <div className="muted">
+                    Record staff transport, clinical outreach, deliveries, passengers carried, start and end places, and
+                    activity notes—even without mobile signal.
+                  </div>
                 </div>
               </li>
               <li>
                 <span className="feature-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                    <path d="M4 17l6-6 4 4 6-8" strokeLinecap="round" strokeLinejoin="round" />
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="M3 10h18" />
                   </svg>
                 </span>
                 <div>
-                  <strong>Offline queue with zero duplicates</strong>
-                  <div className="muted">Entries save to device storage and sync in chronological order.</div>
+                  <strong>All daily expenses on the assigned vehicle</strong>
+                  <div className="muted">
+                    Capture fuel purchases, washing, tolls, parking, tyre repairs, lubricants, spare parts, and workshop
+                    bills with compressed receipt photos.
+                  </div>
                 </div>
               </li>
             </ul>
           </div>
 
           <div className="feature-panel">
-            <h2 className="section-title">Built for transport oversight and audit</h2>
+            <h2 className="section-title">What Transport, Finance, and Heads of Department get</h2>
             <p className="muted" style={{ margin: 0 }}>
-              Strict department scoping, immutable audit history, and automatic anomaly review flags keep university
-              fuel and maintenance costs transparent.
+              Every driver log, vehicle expense, and repair record is verified, archived with its department, and ready
+              for university reporting.
             </p>
             <ul className="feature-list">
               <li>
@@ -161,8 +175,11 @@ export default async function HomePage() {
                   </svg>
                 </span>
                 <div>
-                  <strong>Full-tank km/L verification</strong>
-                  <div className="muted">Sums partial fills between full tanks and flags tank or odometer mismatches.</div>
+                  <strong>Expense approvals and cost history per vehicle</strong>
+                  <div className="muted">
+                    Approve, reject, or request corrections on driver-submitted fuel, repair, and daily expense entries
+                    with full receipt visibility.
+                  </div>
                 </div>
               </li>
               <li>
@@ -172,8 +189,11 @@ export default async function HomePage() {
                   </svg>
                 </span>
                 <div>
-                  <strong>Private receipt storage and audit log</strong>
-                  <div className="muted">Role-gated photo endpoints with append-only database audit records.</div>
+                  <strong>Service schedules, license expiry, and audit trail</strong>
+                  <div className="muted">
+                    Track upcoming vehicle servicing, driver license and insurance renewals, unusual claims, and an
+                    immutable history of every change.
+                  </div>
                 </div>
               </li>
               <li>
@@ -184,8 +204,11 @@ export default async function HomePage() {
                   </svg>
                 </span>
                 <div>
-                  <strong>Instant Excel and PDF reporting</strong>
-                  <div className="muted">Export department, vehicle, and driver summaries in one click.</div>
+                  <strong>Department-scoped Excel and PDF reports</strong>
+                  <div className="muted">
+                    Department Heads view only their own unit&apos;s vehicles and expenses; Management and Internal
+                    Audit export university-wide summaries in one click.
+                  </div>
                 </div>
               </li>
             </ul>

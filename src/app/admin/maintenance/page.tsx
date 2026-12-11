@@ -30,6 +30,7 @@ export default async function AdminMaintenancePage() {
          m.workshop_name,
          m.cost::text,
          m.odometer_km::text,
+         m.receipt_photo_key,
          m.next_service_due_date_set::text,
          m.next_service_due_km_set::text,
          m.approval_status,

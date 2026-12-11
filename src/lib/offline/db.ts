@@ -7,6 +7,7 @@ export type OfflineMutationType =
   | "TRIP_BREADCRUMBS"
   | "TRIP_END"
   | "FUEL_CREATE"
+  | "EXPENSE_CREATE"
   | "ISSUE_CREATE";
 
 export interface OutboxMutation {

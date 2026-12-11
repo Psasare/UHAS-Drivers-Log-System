@@ -24,6 +24,25 @@ async function runMigration() {
     await client.query("BEGIN");
     await client.query(schemaSql);
 
+    // Ensure existing Neon tables pick up expanded daily vehicle expense categories & receipt photo key
+    await client.query(`
+      ALTER TABLE public.maintenance_entries
+      ADD COLUMN IF NOT EXISTS receipt_photo_key TEXT;
+    `);
+    await client.query(`
+      ALTER TABLE public.maintenance_entries
+      DROP CONSTRAINT IF EXISTS maintenance_entries_work_type_check;
+    `);
+    await client.query(`
+      ALTER TABLE public.maintenance_entries
+      ADD CONSTRAINT maintenance_entries_work_type_check
+      CHECK (work_type IN (
+        'routine_service', 'repair', 'tyres', 'battery',
+        'car_wash', 'tolls_parking', 'lubricants_fluids',
+        'spare_parts', 'daily_expense', 'driver_issue_report', 'other'
+      ));
+    `);
+
     await client.query(
       `INSERT INTO departments (name, org_type, code)
        VALUES

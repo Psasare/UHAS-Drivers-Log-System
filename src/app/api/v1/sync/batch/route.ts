@@ -11,6 +11,7 @@ import {
   startTrip,
 } from "@/lib/driver-logic";
 import { createFuelEntry, isValidFuelUnit } from "@/lib/fuel-logic";
+import { createMaintenanceEntry, WORK_TYPES } from "@/lib/maintenance-logic";
 import type { BreadcrumbPoint } from "@/lib/geo";
 import { isUuid, nonEmptyString, optionalNumber, optionalString } from "@/lib/validation";
 
@@ -29,8 +30,9 @@ const CAUSAL_ORDER: Record<string, number> = {
   TRIP_BREADCRUMBS: 3,
   TRIP_END: 4,
   FUEL_CREATE: 5,
-  SHIFT_CHECK_OUT: 6,
-  ISSUE_CREATE: 7,
+  EXPENSE_CREATE: 6,
+  SHIFT_CHECK_OUT: 7,
+  ISSUE_CREATE: 8,
 };
 
 async function resolveShiftId(
@@ -276,6 +278,34 @@ export async function POST(request: Request) {
           type,
           status: res.duplicateIgnored ? "duplicate_ignored" : "applied",
           server_id: res.fuelEntry.id,
+        });
+      } else if (type === "EXPENSE_CREATE") {
+        const vehicleId = optionalString(payload.vehicle_id);
+        const workType = nonEmptyString(payload.work_type) ?? "daily_expense";
+        const description = nonEmptyString(payload.description);
+        const cost = optionalNumber(payload.cost) ?? 0;
+        if (!vehicleId || !isUuid(vehicleId) || !WORK_TYPES.has(workType) || !description || cost < 0) {
+          throw new DomainError("Invalid EXPENSE_CREATE fields.", 400);
+        }
+        const res = await createMaintenanceEntry({
+          user: authResult.user,
+          vehicleId,
+          workType,
+          description,
+          partsReplaced: optionalString(payload.parts_replaced),
+          workshopName: optionalString(payload.workshop_name),
+          cost,
+          odometerKm: optionalNumber(payload.odometer_km),
+          receiptPhotoKey: optionalString(payload.receipt_photo_key),
+          idempotencyKey: key,
+          clientOccurredAt: item.client_occurred_at,
+          request,
+        });
+        results.push({
+          idempotency_key: key,
+          type,
+          status: res.duplicateIgnored ? "duplicate_ignored" : "applied",
+          server_id: res.entry.id,
         });
       } else if (type === "ISSUE_CREATE") {
         const vehicleId = optionalString(payload.vehicle_id);

@@ -22,7 +22,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "file field is required." }, { status: 400 });
   }
   if (!isValidMediaPurpose(purpose)) {
-    return NextResponse.json({ error: "purpose must be 'fuel_receipt' or 'driver_passport'." }, { status: 400 });
+    return NextResponse.json(
+      { error: "purpose must be 'fuel_receipt', 'expense_receipt', or 'driver_passport'." },
+      { status: 400 }
+    );
   }
   if (file.size === 0 || file.size > MAX_MEDIA_BYTES) {
     return NextResponse.json({ error: "Image must be non-empty and at most 2 MB." }, { status: 400 });

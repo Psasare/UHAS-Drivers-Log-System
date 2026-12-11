@@ -36,10 +36,13 @@ export default async function DriverPage() {
         <div style={{ marginBottom: 18 }}>
           <div className="nav-rail" style={{ width: "fit-content" }}>
             <Link className="nav-pill nav-pill-active" href="/driver" aria-current="page">
-              Daily trips
+              Daily activity
             </Link>
             <Link className="nav-pill" href="/driver/fuel">
               Fuel log
+            </Link>
+            <Link className="nav-pill" href="/driver/expenses">
+              Vehicle expenses
             </Link>
           </div>
         </div>

@@ -11,9 +11,9 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: "UHAS Fleet — Vehicle, Fuel & Driver Activity System",
+  title: "UHAS Vehicle & Driver Activity Log System",
   description:
-    "University of Health and Allied Sciences (UHAS), Ho — fleet, fuel efficiency, maintenance, and daily driver activity tracking.",
+    "University of Health and Allied Sciences (UHAS), Ho — daily driver activity logs, assigned vehicle records, daily car expenses, servicing, and department reports.",
   icons: {
     icon: "/images/uhas-crest.png",
     apple: "/images/uhas-crest.png",

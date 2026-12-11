@@ -275,12 +275,25 @@ CREATE TABLE IF NOT EXISTS maintenance_entries (
     shift_id                    UUID REFERENCES daily_shifts(id),
     department_id_snapshot      UUID NOT NULL REFERENCES departments(id),
     work_type                   VARCHAR(48) NOT NULL
-                                CHECK (work_type IN ('routine_service', 'repair', 'tyres', 'battery', 'driver_issue_report', 'other')),
+                                CHECK (work_type IN (
+                                    'routine_service',
+                                    'repair',
+                                    'tyres',
+                                    'battery',
+                                    'car_wash',
+                                    'tolls_parking',
+                                    'lubricants_fluids',
+                                    'spare_parts',
+                                    'daily_expense',
+                                    'driver_issue_report',
+                                    'other'
+                                )),
     description                 TEXT NOT NULL,
     parts_replaced              TEXT,
     workshop_name               VARCHAR(160),
     cost                        NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (cost >= 0),
     odometer_km                 NUMERIC(10,1) CHECK (odometer_km >= 0),
+    receipt_photo_key           TEXT,
     next_service_due_date_set   DATE,
     next_service_due_km_set     NUMERIC(10,1),
     approval_status             VARCHAR(24) NOT NULL DEFAULT 'submitted'

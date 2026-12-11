@@ -10,6 +10,11 @@ export const WORK_TYPES = new Set([
   "repair",
   "tyres",
   "battery",
+  "car_wash",
+  "tolls_parking",
+  "lubricants_fluids",
+  "spare_parts",
+  "daily_expense",
   "driver_issue_report",
   "other",
 ]);
@@ -69,6 +74,7 @@ export async function createMaintenanceEntry(params: {
   workshopName?: string | null;
   cost: number;
   odometerKm?: number | null;
+  receiptPhotoKey?: string | null;
   nextServiceDueDateSet?: string | null;
   nextServiceDueKmSet?: number | null;
   autoApprove?: boolean;
@@ -80,9 +86,6 @@ export async function createMaintenanceEntry(params: {
     throw new DomainError("Invalid work_type.", 400);
   }
   const isManager = ADMIN_MANAGER_ROLES.includes(params.user.role);
-  if (!isManager && params.workType !== "driver_issue_report") {
-    throw new DomainError("Drivers may only submit 'driver_issue_report' entries.", 403);
-  }
 
   const idempotencyKey = params.idempotencyKey || crypto.randomUUID();
   const occurredAt = params.clientOccurredAt ? new Date(params.clientOccurredAt) : new Date();
@@ -123,10 +126,10 @@ export async function createMaintenanceEntry(params: {
       `INSERT INTO public.maintenance_entries (
          idempotency_key, vehicle_id, reported_by_driver_id, department_id_snapshot,
          work_type, description, parts_replaced, workshop_name, cost, odometer_km,
-         next_service_due_date_set, next_service_due_km_set, approval_status,
+         receipt_photo_key, next_service_due_date_set, next_service_due_km_set, approval_status,
          reviewed_by, reviewed_at, client_occurred_at
        )
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
        RETURNING *`,
       [
         idempotencyKey,
@@ -137,8 +140,9 @@ export async function createMaintenanceEntry(params: {
         params.description,
         params.partsReplaced ?? null,
         params.workshopName ?? null,
-        isManager ? params.cost : 0,
+        params.cost,
         params.odometerKm ?? null,
+        params.receiptPhotoKey ?? null,
         isManager ? params.nextServiceDueDateSet ?? null : null,
         isManager ? params.nextServiceDueKmSet ?? null : null,
         approvalStatus,

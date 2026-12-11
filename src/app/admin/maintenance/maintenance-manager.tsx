@@ -14,6 +14,7 @@ export interface AdminMaintenanceEntry {
   workshop_name: string | null;
   cost: string;
   odometer_km: string | null;
+  receipt_photo_key: string | null;
   next_service_due_date_set: string | null;
   next_service_due_km_set: string | null;
   approval_status: string;
@@ -141,6 +142,11 @@ export function MaintenanceManager({
                   <option value="repair">Repair</option>
                   <option value="tyres">Tyres</option>
                   <option value="battery">Battery</option>
+                  <option value="car_wash">Car Wash &amp; Cleaning</option>
+                  <option value="tolls_parking">Tolls &amp; Parking</option>
+                  <option value="lubricants_fluids">Lubricants &amp; Fluids</option>
+                  <option value="spare_parts">Spare Parts</option>
+                  <option value="daily_expense">Other Daily Expense</option>
                   <option value="other">Other</option>
                 </select>
               </div>
@@ -183,7 +189,7 @@ export function MaintenanceManager({
       )}
 
       <div className="card">
-        <h2 style={{ marginTop: 0 }}>Maintenance &amp; Driver Issue Log ({entries.length})</h2>
+        <h2 style={{ marginTop: 0 }}>Vehicle Expenses, Maintenance &amp; Issue Log ({entries.length})</h2>
         <div className="table-wrap">
           <table>
             <thead>
@@ -215,8 +221,18 @@ export function MaintenanceManager({
                       {entry.description}
                       {(entry.workshop_name || entry.parts_replaced) && (
                         <div className="muted" style={{ fontSize: "0.78rem" }}>
-                          {entry.workshop_name || "—"} {entry.parts_replaced ? `· Parts: ${entry.parts_replaced}` : ""}
+                          {entry.workshop_name || "—"} {entry.parts_replaced ? `· Items: ${entry.parts_replaced}` : ""}
                         </div>
+                      )}
+                      {entry.receipt_photo_key && (
+                        <a
+                          href={`/api/v1/media/${entry.receipt_photo_key}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ fontSize: "0.78rem" }}
+                        >
+                          Open receipt photo
+                        </a>
                       )}
                     </td>
                     <td>

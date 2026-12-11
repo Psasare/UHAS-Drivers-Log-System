@@ -84,7 +84,10 @@ export default async function DashboardPage() {
 
             <div className="row">
               <Link className="btn btn-hero-gold" href="/driver">
-                Open driver console
+                Open daily activity log
+              </Link>
+              <Link className="btn btn-hero-ghost" href="/driver/expenses">
+                Log vehicle expense
               </Link>
               <Link className="btn btn-hero-ghost" href="/driver/fuel">
                 Log fuel

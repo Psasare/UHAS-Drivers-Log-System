@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { requireAuthUser } from "@/lib/auth/rbac";
 import { DomainError } from "@/lib/driver-logic";
 import { createMaintenanceEntry, WORK_TYPES } from "@/lib/maintenance-logic";
+import { parseMediaKey } from "@/lib/storage";
 import { isUuid, nonEmptyString, optionalDateString, optionalNumber, optionalString } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,7 @@ export async function GET(request: Request) {
        m.workshop_name,
        m.cost::text,
        m.odometer_km::text,
+       m.receipt_photo_key,
        m.next_service_due_date_set::text,
        m.next_service_due_km_set::text,
        m.approval_status,
@@ -74,6 +76,7 @@ export async function POST(request: Request) {
   const description = nonEmptyString(body?.description);
   const cost = optionalNumber(body?.cost) ?? 0;
   const odometerKm = optionalNumber(body?.odometer_km);
+  const receiptPhotoKey = optionalString(body?.receipt_photo_key);
   const nextServiceDueDateSet = optionalDateString(body?.next_service_due_date_set);
   const nextServiceDueKmSet = optionalNumber(body?.next_service_due_km_set);
   const idempotencyKey = optionalString(body?.idempotency_key);
@@ -86,7 +89,8 @@ export async function POST(request: Request) {
     !description ||
     cost < 0 ||
     (odometerKm !== null && odometerKm < 0) ||
-    (idempotencyKey && !isUuid(idempotencyKey))
+    (idempotencyKey && !isUuid(idempotencyKey)) ||
+    (receiptPhotoKey && !parseMediaKey(receiptPhotoKey))
   ) {
     return NextResponse.json(
       { error: "Valid vehicle_id, work_type, description, and non-negative cost are required." },
@@ -104,6 +108,7 @@ export async function POST(request: Request) {
       workshopName: optionalString(body?.workshop_name),
       cost,
       odometerKm,
+      receiptPhotoKey,
       nextServiceDueDateSet,
       nextServiceDueKmSet,
       autoApprove: body?.auto_approve === true,

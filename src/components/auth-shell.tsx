@@ -25,14 +25,14 @@ export function AuthShell({
               fontSize: "2.15rem",
               lineHeight: 1.12,
               letterSpacing: "-0.03em",
-              maxWidth: "15ch",
+              maxWidth: "16ch",
             }}
           >
-            Every trip, litre, and service in one record.
+            A complete daily log for every assigned UHAS vehicle.
           </h2>
-          <p style={{ color: "rgba(238,248,241,0.78)", maxWidth: "40ch", margin: 0 }}>
-            Built for UHAS drivers on the road and transport officers managing university vehicles across Phase 1, Phase
-            2, and clinical outreach routes.
+          <p style={{ color: "rgba(238,248,241,0.78)", maxWidth: "42ch", margin: 0 }}>
+            Drivers record daily duties, vehicle condition checks, fuel, and day-to-day car expenses; Transport
+            Officers, Finance, and Heads of Department review records and export reports.
           </p>
         </div>
 
