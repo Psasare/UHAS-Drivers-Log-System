@@ -4,30 +4,132 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
-import { AuthShell } from "@/components/auth-shell";
-import { ADMIN_PORTAL_ROLES } from "@/lib/auth/roles";
+import { ADMIN_PORTAL_ROLES, formatRoleLabel } from "@/lib/auth/roles";
 
-type SignInMode = "driver" | "admin";
+type PortalId = "driver" | "oversight" | "it_admin";
+
+interface PortalDefinition {
+  id: PortalId;
+  title: string;
+  cardSubtitle: string;
+  formSubtitle: string;
+  placeholderEmail: string;
+  buttonLabel: string;
+}
+
+const PORTALS: PortalDefinition[] = [
+  {
+    id: "driver",
+    title: "Driver",
+    cardSubtitle: "Daily shifts, runs, fuel & car expenses",
+    formSubtitle: "Sign in to log your daily shift check-in, official duties, fuel, and vehicle expenses.",
+    placeholderEmail: "driver@uhas.edu.gh",
+    buttonLabel: "Sign in as Driver",
+  },
+  {
+    id: "oversight",
+    title: "Fleet & Department",
+    cardSubtitle: "Manage vehicles, approvals & reports",
+    formSubtitle: "For Fleet Officers, Department Heads, and Management / Auditors overseeing UHAS vehicles.",
+    placeholderEmail: "officer@uhas.edu.gh",
+    buttonLabel: "Sign in to Fleet & Department",
+  },
+  {
+    id: "it_admin",
+    title: "IT Admin",
+    cardSubtitle: "User accounts, campus points & setup",
+    formSubtitle: "For UHAS IT Admins managing accounts, departments, campus points, and system configuration.",
+    placeholderEmail: "admin@uhas.edu.gh",
+    buttonLabel: "Sign in as IT Admin",
+  },
+];
+
+function PortalIcon({ id }: { id: PortalId }) {
+  if (id === "driver") {
+    return (
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="2.2" />
+        <path d="M5.5 10h13M12 14.2V21" />
+      </svg>
+    );
+  }
+  if (id === "oversight") {
+    return (
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="9.5" cy="7.5" r="3.5" />
+        <path d="M3.5 19.5a6 6 0 0 1 12 0" />
+        <path d="M16 11.5l2 2 3.5-3.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.85"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  );
+}
+
+function parseQueryPortal(raw: string | null): PortalId | null {
+  if (raw === "driver") return "driver";
+  if (raw === "oversight" || raw === "fleet" || raw === "officer") return "oversight";
+  if (raw === "it_admin" || raw === "admin") return "it_admin";
+  return null;
+}
 
 export function SignInPortal() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const requestedRole = searchParams.get("role");
+  const initialFromQuery = parseQueryPortal(searchParams.get("role"));
 
-  const [mode, setMode] = useState<SignInMode>(requestedRole === "admin" ? "admin" : "driver");
+  const [selectedPortal, setSelectedPortal] = useState<PortalId | null>(initialFromQuery);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    if (requestedRole === "admin" || requestedRole === "driver") {
-      setMode(requestedRole);
-    }
-  }, [requestedRole]);
+    const parsed = parseQueryPortal(searchParams.get("role"));
+    if (parsed) setSelectedPortal(parsed);
+  }, [searchParams]);
+
+  const activePortal = PORTALS.find((p) => p.id === selectedPortal) ?? null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!activePortal) return;
+
     setError(null);
     setPending(true);
 
@@ -49,18 +151,26 @@ export function SignInPortal() {
       const bootData = await bootRes.json();
       const userRole: string = bootData?.driver?.role || "driver";
 
-      if (mode === "admin" && !ADMIN_PORTAL_ROLES.has(userRole)) {
+      if (activePortal.id === "it_admin" && userRole !== "it_admin") {
         await authClient.signOut().catch(() => {});
-        setError("This account is assigned as a Driver. Switch to the Driver tab to sign in.");
+        setError(
+          `This account is assigned as ${formatRoleLabel(userRole)}. Select your assigned role portal to sign in.`
+        );
         return;
       }
 
-      const destination =
-        mode === "admin"
-          ? userRole === "it_admin"
-            ? "/admin/users"
-            : "/admin/vehicles"
-          : "/driver";
+      if (activePortal.id === "oversight" && !ADMIN_PORTAL_ROLES.has(userRole)) {
+        await authClient.signOut().catch(() => {});
+        setError("This account is assigned as a Driver. Select the Driver portal to sign in.");
+        return;
+      }
+
+      let destination = "/driver";
+      if (activePortal.id === "it_admin") {
+        destination = "/admin/users";
+      } else if (activePortal.id === "oversight") {
+        destination = userRole === "fleet_officer" || userRole === "it_admin" ? "/admin/vehicles" : "/admin/reports";
+      }
 
       router.push(destination);
       router.refresh();
@@ -71,118 +181,124 @@ export function SignInPortal() {
     }
   }
 
-  const isDriver = mode === "driver";
-
   return (
-    <AuthShell
-      title={isDriver ? "Driver sign in" : "Admin sign in"}
-      subtitle={
-        isDriver
-          ? "Log daily shifts, official runs, fuel purchases, and vehicle expenses."
-          : "Manage UHAS fleet vehicles, campus points, user accounts, and reports."
-      }
-    >
-      <div className="role-switch" role="tablist" aria-label="Choose sign in portal">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={isDriver}
-          className={`role-switch-btn ${isDriver ? "role-switch-btn-active" : ""}`}
-          onClick={() => {
-            setMode("driver");
-            setError(null);
-          }}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <circle cx="12" cy="12" r="2.2" />
-            <path d="M5.5 10h13M12 14.2V21" />
-          </svg>
-          <span>Driver</span>
-        </button>
+    <div className="portal-page">
+      <div className="portal-orb-left" aria-hidden="true" />
+      <div className="portal-orb-right" aria-hidden="true" />
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!isDriver}
-          className={`role-switch-btn ${!isDriver ? "role-switch-btn-active" : ""}`}
-          onClick={() => {
-            setMode("admin");
-            setError(null);
-          }}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 3l8 4v5c0 5-3.4 7.7-8 9-4.6-1.3-8-4-8-9V7l8-4z" />
-            <path d="M9.5 12l1.8 1.8 3.5-3.6" />
-          </svg>
-          <span>Admin</span>
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit}>
-        <div className="field">
-          <label htmlFor="email">Email address</label>
-          <input
-            id="email"
-            type="email"
-            required
-            autoComplete="email"
-            placeholder={isDriver ? "driver@uhas.edu.gh" : "admin@uhas.edu.gh"}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
-        <div className="field">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <label htmlFor="password">Password</label>
-            <Link href="/auth/reset-password" style={{ fontSize: "0.8rem", fontWeight: 600 }}>
-              Reset password
-            </Link>
-          </div>
-          <input
-            id="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
-
-        {error && (
-          <p className="error" role="alert">
-            {error}
+      <div className="portal-inner">
+        <div className="portal-institution">
+          <Link href="/" className="portal-crest-link" aria-label="Back to UHAS home">
+            <img
+              src="/images/uhas-crest.png"
+              alt="University of Health and Allied Sciences Crest"
+              width={86}
+              height={86}
+              className="portal-crest-img"
+            />
+          </Link>
+          <h1 className="portal-univ-title">University of Health and Allied Sciences</h1>
+          <p className="portal-univ-sub">
+            {activePortal ? `${activePortal.title} portal sign in` : "Select your portal access level"}
           </p>
+        </div>
+
+        {!activePortal ? (
+          <div className="portal-chooser-stage">
+            <div className="portal-card-grid" role="list" aria-label="Sign-in role portals">
+              {PORTALS.map((portal) => (
+                <button
+                  key={portal.id}
+                  type="button"
+                  className="portal-role-card"
+                  onClick={() => {
+                    setSelectedPortal(portal.id);
+                    setError(null);
+                  }}
+                >
+                  <span className="portal-icon-circle">
+                    <PortalIcon id={portal.id} />
+                  </span>
+                  <span className="portal-role-title">{portal.title}</span>
+                  <span className="portal-role-desc">{portal.cardSubtitle}</span>
+                </button>
+              ))}
+            </div>
+
+            <p className="muted portal-foot-note">
+              Accounts are assigned by a UHAS IT Admin or Fleet Officer.{" "}
+              <Link href="/" style={{ fontWeight: 600 }}>
+                Back to home
+              </Link>
+            </p>
+          </div>
+        ) : (
+          <div className="portal-form-stage">
+            <div className="portal-form-card">
+              <button
+                type="button"
+                className="portal-back-btn"
+                onClick={() => {
+                  setSelectedPortal(null);
+                  setError(null);
+                  setPassword("");
+                }}
+              >
+                &larr; Select another portal
+              </button>
+
+              <div className="portal-form-header">
+                <span className="portal-icon-circle portal-icon-circle-sm">
+                  <PortalIcon id={activePortal.id} />
+                </span>
+                <h2>{activePortal.title}</h2>
+                <p className="muted">{activePortal.formSubtitle}</p>
+              </div>
+
+              <form onSubmit={handleSubmit}>
+                <div className="field">
+                  <label htmlFor="email">Email address</label>
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    placeholder={activePortal.placeholderEmail}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                    <label htmlFor="password">Password</label>
+                    <Link href="/auth/reset-password" style={{ fontSize: "0.8rem", fontWeight: 600 }}>
+                      Reset password
+                    </Link>
+                  </div>
+                  <input
+                    id="password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
+
+                {error && (
+                  <p className="error" role="alert">
+                    {error}
+                  </p>
+                )}
+
+                <button className="btn btn-lg" type="submit" disabled={pending}>
+                  {pending ? "Signing in..." : activePortal.buttonLabel}
+                </button>
+              </form>
+            </div>
+          </div>
         )}
-
-        <button className="btn btn-lg" type="submit" disabled={pending}>
-          {pending ? "Signing in..." : isDriver ? "Sign in as Driver" : "Sign in as Admin"}
-        </button>
-      </form>
-
-      <p className="muted" style={{ marginTop: 18, marginBottom: 0, textAlign: "center" }}>
-        Accounts are assigned by a UHAS IT Admin or Fleet Officer. Contact administration if you need access.
-      </p>
-    </AuthShell>
+      </div>
+    </div>
   );
 }

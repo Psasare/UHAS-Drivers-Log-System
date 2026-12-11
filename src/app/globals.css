@@ -932,46 +932,268 @@ tbody tr:last-child td {
   box-shadow: var(--shadow-sheet);
 }
 
-.role-switch {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
-  padding: 5px;
-  margin-bottom: 20px;
-  border-radius: 14px;
-  background: rgba(2, 60, 20, 0.06);
-  border: 1px solid var(--border-hairline);
+/* Role-Based Sign-In Portal & Authentication Canvas */
+.portal-page {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #f7faf8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(28px, 4.5vw, 56px) clamp(16px, 3vw, 28px);
 }
 
-.role-switch-btn {
+.portal-orb-left {
+  position: absolute;
+  left: -10%;
+  bottom: -24%;
+  width: clamp(320px, 40vw, 560px);
+  height: clamp(320px, 40vw, 560px);
+  border-radius: 50%;
+  background: rgba(2, 60, 20, 0.22);
+  pointer-events: none;
+}
+
+.portal-orb-right {
+  position: absolute;
+  right: -8%;
+  top: -20%;
+  width: clamp(280px, 34vw, 480px);
+  height: clamp(280px, 34vw, 480px);
+  border-radius: 50%;
+  background: rgba(212, 177, 6, 0.22);
+  pointer-events: none;
+}
+
+.portal-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.portal-institution {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: clamp(24px, 3.6vw, 36px);
+  animation: fadeSlideUp 420ms var(--ease-apple) both;
+}
+
+.portal-crest-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--uhas-ink-700);
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 180ms var(--ease-apple), color 180ms var(--ease-apple),
-    box-shadow 180ms var(--ease-apple), transform 120ms var(--ease-apple);
+  margin-bottom: 14px;
+  transition: transform 220ms var(--ease-apple);
 }
 
-.role-switch-btn:hover {
+.portal-crest-link:hover {
+  transform: scale(1.03);
+}
+
+.portal-crest-img {
+  display: block;
+  width: clamp(68px, 8vw, 88px);
+  height: clamp(68px, 8vw, 88px);
+  object-fit: contain;
+}
+
+.portal-univ-title {
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 3.3vw, 2.45rem);
+  font-weight: 800;
+  letter-spacing: -0.036em;
+  line-height: 1.12;
+  text-wrap: balance;
   color: var(--uhas-forest-900);
 }
 
-.role-switch-btn-active {
-  background: var(--uhas-forest-900);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(2, 60, 20, 0.22);
+.portal-univ-sub {
+  margin: 0;
+  font-size: clamp(0.9rem, 1.3vw, 1rem);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
-.role-switch-btn-active:hover {
-  color: #ffffff;
+.portal-chooser-stage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: fadeSlideUp 480ms var(--ease-apple) 70ms both;
+}
+
+.portal-card-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.2vw, 22px);
+}
+
+.portal-role-card {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  min-height: 224px;
+  padding: clamp(28px, 3.4vw, 38px) clamp(18px, 2.2vw, 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 12px 34px rgba(2, 40, 14, 0.06), 0 1px 2px rgba(2, 40, 14, 0.04);
+  transition: transform 260ms var(--ease-apple), box-shadow 260ms var(--ease-apple),
+    border-color 260ms var(--ease-apple), background-color 260ms var(--ease-apple);
+}
+
+.portal-role-card:hover {
+  transform: translateY(-6px);
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(14, 116, 59, 0.28);
+  box-shadow: 0 22px 44px rgba(2, 40, 14, 0.11);
+}
+
+.portal-role-card:active {
+  transform: translateY(-2px) scale(0.99);
+}
+
+.portal-icon-circle {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid rgba(2, 60, 20, 0.06);
+  box-shadow: 0 8px 22px rgba(2, 40, 14, 0.09);
+  color: var(--uhas-forest-900);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  transition: background-color 240ms var(--ease-apple), color 240ms var(--ease-apple),
+    transform 240ms var(--ease-apple), box-shadow 240ms var(--ease-apple);
+}
+
+.portal-icon-circle-sm {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 12px;
+}
+
+.portal-role-card:hover .portal-icon-circle {
+  background: var(--uhas-forest-900);
+  color: var(--uhas-gold-400);
+  transform: scale(1.06);
+  box-shadow: 0 12px 24px rgba(2, 60, 20, 0.22);
+}
+
+.portal-role-title {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.portal-role-desc {
+  display: block;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--text-secondary);
+  max-width: 22ch;
+}
+
+.portal-foot-note {
+  margin-top: 26px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.portal-form-stage {
+  width: 100%;
+  max-width: 430px;
+  animation: fadeSlideUp 360ms var(--ease-apple) both;
+}
+
+.portal-form-card {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 26px;
+  padding: clamp(24px, 4vw, 34px);
+  box-shadow: 0 16px 40px rgba(2, 40, 14, 0.08), 0 1px 2px rgba(2, 40, 14, 0.04);
+}
+
+.portal-back-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin-bottom: 16px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent-primary);
+  cursor: pointer;
+  transition: color 180ms var(--ease-apple), transform 180ms var(--ease-apple);
+}
+
+.portal-back-btn:hover {
+  color: var(--uhas-forest-900);
+  transform: translateX(-2px);
+}
+
+.portal-form-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.portal-form-header h2 {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.portal-form-header p {
+  margin: 0;
+  font-size: 0.86rem;
+  max-width: 34ch;
+}
+
+@media (max-width: 780px) {
+  .portal-card-grid {
+    grid-template-columns: 1fr;
+    max-width: 400px;
+  }
+  .portal-role-card {
+    min-height: 176px;
+    padding: 26px 22px;
+  }
+  .portal-orb-left {
+    left: -26%;
+    bottom: -18%;
+  }
+  .portal-orb-right {
+    right: -24%;
+    top: -16%;
+  }
 }
 
 /* Driver Checklist & GPS Controls */
