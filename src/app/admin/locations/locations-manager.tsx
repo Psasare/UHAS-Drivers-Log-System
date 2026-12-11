@@ -1,7 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { GoogleMapCanvas, type MapMarkerItem } from "@/components/google-map-canvas";
+import {
+  buildGoogleMapsPinUrl,
+  isValidLatLng,
+  parseGoogleMapsInput,
+  UHAS_DEFAULT_CENTER,
+  type LatLngPoint,
+} from "@/lib/google-maps";
 
 export interface LocationItem {
   id: string;
@@ -13,6 +21,16 @@ export interface LocationItem {
   is_active: boolean;
 }
 
+const CATEGORY_LABELS: Record<string, string> = {
+  campus: "Campus",
+  academic_block: "Academic Block / School",
+  admin: "Administration",
+  hospital: "Hospital / Clinical Site",
+  workshop: "Workshop / Garage",
+  fuel_station: "Fuel Station",
+  other: "Other Duty Point",
+};
+
 export function LocationsManager({
   initialLocations,
   canManage,
@@ -23,13 +41,19 @@ export function LocationsManager({
   const router = useRouter();
   const [locations, setLocations] = useState(initialLocations);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [gpsBusy, setGpsBusy] = useState(false);
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialLocations[0]?.id ?? null);
 
   const [name, setName] = useState("");
   const [category, setCategory] = useState("campus");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
   const [radiusMeters, setRadiusMeters] = useState("200");
+  const [mapsPaste, setMapsPaste] = useState("");
 
   async function refreshLocations() {
     const res = await fetch("/api/v1/locations");
@@ -40,30 +64,108 @@ export function LocationsManager({
     router.refresh();
   }
 
-  async function handleCreate(e: React.FormEvent) {
+  function resetForm() {
+    setEditingId(null);
+    setName("");
+    setCategory("campus");
+    setLatitude("");
+    setLongitude("");
+    setRadiusMeters("200");
+    setMapsPaste("");
+    setError(null);
+  }
+
+  function startEdit(loc: LocationItem) {
+    setEditingId(loc.id);
+    setSelectedId(loc.id);
+    setName(loc.name);
+    setCategory(loc.category);
+    setLatitude(String(loc.latitude));
+    setLongitude(String(loc.longitude));
+    setRadiusMeters(String(loc.radius_meters));
+    setMapsPaste("");
+    setError(null);
+    setNotice(`Editing "${loc.name}". Adjust the pin on Google Maps or update the fields below.`);
+  }
+
+  function applyCoordinates(pt: LatLngPoint, sourceLabel: string) {
+    setLatitude(String(pt.lat));
+    setLongitude(String(pt.lng));
+    setError(null);
+    setNotice(`${sourceLabel}: ${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`);
+  }
+
+  function handleParseMapsInput(rawValue: string) {
+    setMapsPaste(rawValue);
+    const parsed = parseGoogleMapsInput(rawValue);
+    if (parsed) {
+      applyCoordinates(parsed, "Coordinates extracted from Google Maps input");
+    }
+  }
+
+  function handleCaptureCurrentGps() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setError("Geolocation is not supported in this browser.");
+      return;
+    }
+    setGpsBusy(true);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsBusy(false);
+        applyCoordinates(
+          {
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lng: Number(pos.coords.longitude.toFixed(6)),
+          },
+          `Captured current GPS (±${Math.round(pos.coords.accuracy)} m)`
+        );
+      },
+      (geoErr) => {
+        setGpsBusy(false);
+        setError(`Could not read GPS location: ${geoErr.message}`);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
+
+    const latNum = Number(latitude);
+    const lngNum = Number(longitude);
+    const radNum = Number(radiusMeters);
+    if (!isValidLatLng(latNum, lngNum)) {
+      setError("Select a point on Google Maps, capture GPS, or enter valid latitude and longitude.");
+      return;
+    }
+
     setSaving(true);
     try {
-      const res = await fetch("/api/v1/locations", {
-        method: "POST",
+      const endpoint = editingId ? `/api/v1/locations/${editingId}` : "/api/v1/locations";
+      const method = editingId ? "PATCH" : "POST";
+      const res = await fetch(endpoint, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name,
+          name: name.trim(),
           category,
-          latitude: Number(latitude),
-          longitude: Number(longitude),
-          radius_meters: Number(radiusMeters),
+          latitude: latNum,
+          longitude: lngNum,
+          radius_meters: radNum,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Could not create location.");
+        setError(data.error || "Could not save campus location.");
         return;
       }
-      setName("");
-      setLatitude("");
-      setLongitude("");
+      const savedId = data.location?.id ?? editingId;
+      resetForm();
+      if (savedId) setSelectedId(savedId);
+      setNotice(editingId ? "Campus point updated." : "Campus point saved and ready for driver GPS matching.");
       await refreshLocations();
     } finally {
       setSaving(false);
@@ -72,6 +174,7 @@ export function LocationsManager({
 
   async function handleToggle(loc: LocationItem) {
     setError(null);
+    setNotice(null);
     const res = await fetch(`/api/v1/locations/${loc.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -85,23 +188,116 @@ export function LocationsManager({
     await refreshLocations();
   }
 
+  async function handleArchive(loc: LocationItem) {
+    setError(null);
+    setNotice(null);
+    const res = await fetch(`/api/v1/locations/${loc.id}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      const data = await res.json();
+      setError(data.error || "Could not remove location.");
+      return;
+    }
+    if (editingId === loc.id) resetForm();
+    if (selectedId === loc.id) setSelectedId(null);
+    setNotice(`Removed "${loc.name}" from active campus points.`);
+    await refreshLocations();
+  }
+
+  const pickerPoint = useMemo<LatLngPoint | null>(() => {
+    if (!latitude.trim() || !longitude.trim()) return null;
+    const latNum = Number(latitude);
+    const lngNum = Number(longitude);
+    return isValidLatLng(latNum, lngNum) ? { lat: latNum, lng: lngNum } : null;
+  }, [latitude, longitude]);
+
+  const selectedLocation = useMemo(
+    () => locations.find((l) => l.id === selectedId) ?? null,
+    [locations, selectedId]
+  );
+
+  const mapCenter = useMemo<LatLngPoint>(() => {
+    if (pickerPoint) return pickerPoint;
+    if (selectedLocation) return { lat: selectedLocation.latitude, lng: selectedLocation.longitude };
+    return UHAS_DEFAULT_CENTER;
+  }, [pickerPoint, selectedLocation]);
+
+  const mapMarkers = useMemo<MapMarkerItem[]>(
+    () =>
+      locations.map((loc) => ({
+        id: loc.id,
+        lat: loc.latitude,
+        lng: loc.longitude,
+        title: loc.name,
+        subtitle: `${CATEGORY_LABELS[loc.category] ?? loc.category} · ${loc.radius_meters} m radius${loc.is_active ? "" : " (inactive)"}`,
+        tone: loc.id === selectedId ? "selected" : "campus",
+        radiusMeters: loc.is_active ? loc.radius_meters : undefined,
+      })),
+    [locations, selectedId]
+  );
+
   return (
-    <>
+    <div style={{ display: "grid", gap: 18 }}>
+      <GoogleMapCanvas
+        title="UHAS Campus & Duty Points (Google Maps)"
+        center={mapCenter}
+        zoom={15}
+        height={380}
+        markers={mapMarkers}
+        pickerPoint={pickerPoint}
+        pickerRadiusMeters={Number(radiusMeters) > 0 ? Number(radiusMeters) : 200}
+        onPickPoint={canManage ? (pt) => applyCoordinates(pt, "Picked on Google Maps") : undefined}
+        onSelectMarker={(id) => setSelectedId(id)}
+      />
+
       {canManage && (
-        <details className="disclosure">
-          <summary>
-            <span>Add named UHAS location</span>
-            <span className="badge">Add</span>
-          </summary>
-          <div className="disclosure-body">
-          <form onSubmit={handleCreate}>
+        <div className="card">
+          <div className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
+            <div>
+              <h2 style={{ margin: "0 0 4px" }}>
+                {editingId ? "Edit UHAS campus point" : "Add UHAS campus or duty point"}
+              </h2>
+              <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
+                Define every UHAS campus gate, school, hostel, hospital, workshop, or fuel station. Click the map,
+                paste a Google Maps link, or capture your current GPS.
+              </p>
+            </div>
+            <div className="row" style={{ gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleCaptureCurrentGps}
+                disabled={gpsBusy}
+              >
+                {gpsBusy ? "Locating..." : "Use current GPS"}
+              </button>
+              {editingId && (
+                <button type="button" className="btn btn-secondary" onClick={resetForm}>
+                  Cancel edit
+                </button>
+              )}
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            <div className="field" style={{ marginBottom: 14 }}>
+              <label htmlFor="l-gmaps-paste">Paste Google Maps link or coordinates (optional quick fill)</label>
+              <input
+                id="l-gmaps-paste"
+                placeholder="https://www.google.com/maps/@6.6009,0.4832,17z  or  6.6009, 0.4832"
+                value={mapsPaste}
+                onChange={(e) => handleParseMapsInput(e.target.value)}
+              />
+            </div>
+
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="l-name">Location Name</label>
                 <input
                   id="l-name"
                   required
-                  placeholder="Dave Campus Gate"
+                  placeholder="e.g. Sokode Main Gate, School of Pharmacy, Trafalgar Campus"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
@@ -109,13 +305,11 @@ export function LocationsManager({
               <div className="field">
                 <label htmlFor="l-cat">Category</label>
                 <select id="l-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
-                  <option value="campus">Campus</option>
-                  <option value="academic_block">Academic Block</option>
-                  <option value="admin">Admin</option>
-                  <option value="hospital">Hospital</option>
-                  <option value="workshop">Workshop</option>
-                  <option value="fuel_station">Fuel Station</option>
-                  <option value="other">Other</option>
+                  {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
+                    <option key={val} value={val}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="field">
@@ -125,7 +319,7 @@ export function LocationsManager({
                   type="number"
                   step="any"
                   required
-                  placeholder="6.6009"
+                  placeholder="6.600900"
                   value={latitude}
                   onChange={(e) => setLatitude(e.target.value)}
                 />
@@ -137,80 +331,134 @@ export function LocationsManager({
                   type="number"
                   step="any"
                   required
-                  placeholder="0.4832"
+                  placeholder="0.483200"
                   value={longitude}
                   onChange={(e) => setLongitude(e.target.value)}
                 />
               </div>
               <div className="field">
-                <label htmlFor="l-rad">Radius (meters)</label>
+                <label htmlFor="l-rad">Geofence Radius (meters)</label>
                 <input
                   id="l-rad"
                   type="number"
                   required
                   min={10}
+                  max={5000}
                   value={radiusMeters}
                   onChange={(e) => setRadiusMeters(e.target.value)}
                 />
               </div>
             </div>
+
             {error && <p className="error">{error}</p>}
+            {notice && (
+              <p className="muted" style={{ color: "var(--uhas-emerald)", fontWeight: 500, marginBottom: 12 }}>
+                {notice}
+              </p>
+            )}
+
             <button className="btn" type="submit" disabled={saving}>
-              {saving ? "Saving..." : "Save location"}
+              {saving ? "Saving..." : editingId ? "Update campus point" : "Save campus point"}
             </button>
           </form>
-          </div>
-        </details>
+        </div>
       )}
 
       <div className="card">
-        <h2 style={{ marginTop: 0 }}>Named UHAS Locations ({locations.length})</h2>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Category</th>
-                <th>Coordinates</th>
-                <th>Radius</th>
-                <th>Status</th>
-                {canManage && <th>Action</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {locations.map((loc) => (
-                <tr key={loc.id}>
-                  <td>
-                    <strong>{loc.name}</strong>
-                  </td>
-                  <td>{loc.category}</td>
-                  <td>
-                    {loc.latitude.toFixed(5)}, {loc.longitude.toFixed(5)}
-                  </td>
-                  <td>{loc.radius_meters} m</td>
-                  <td>
-                    <span className={loc.is_active ? "badge" : "badge badge-muted"}>
-                      {loc.is_active ? "active" : "inactive"}
-                    </span>
-                  </td>
-                  {canManage && (
-                    <td>
-                      <button
-                        className="btn btn-secondary"
-                        style={{ padding: "6px 10px", fontSize: "0.82rem" }}
-                        type="button"
-                        onClick={() => handleToggle(loc)}
-                      >
-                        {loc.is_active ? "Disable" : "Enable"}
-                      </button>
-                    </td>
-                  )}
+        <h2 style={{ marginTop: 0 }}>Configured UHAS Campus &amp; Duty Points ({locations.length})</h2>
+        {locations.length === 0 ? (
+          <p className="muted" style={{ marginBottom: 0 }}>
+            No campus points have been added yet. Use the Google Maps form above to define UHAS campuses, gates,
+            schools, clinics, workshops, and duty stops.
+          </p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Category</th>
+                  <th>Coordinates</th>
+                  <th>Radius</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {locations.map((loc) => (
+                  <tr
+                    key={loc.id}
+                    style={loc.id === selectedId ? { background: "var(--surface-soft)" } : undefined}
+                  >
+                    <td>
+                      <strong>{loc.name}</strong>
+                    </td>
+                    <td>{CATEGORY_LABELS[loc.category] ?? loc.category}</td>
+                    <td>
+                      {loc.latitude.toFixed(5)}, {loc.longitude.toFixed(5)}
+                    </td>
+                    <td>{loc.radius_meters} m</td>
+                    <td>
+                      <span className={loc.is_active ? "badge" : "badge badge-muted"}>
+                        {loc.is_active ? "active" : "inactive"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="row" style={{ gap: 6 }}>
+                        <button
+                          className="btn btn-secondary"
+                          style={{ padding: "5px 9px", fontSize: "0.78rem" }}
+                          type="button"
+                          onClick={() => setSelectedId(loc.id)}
+                        >
+                          Focus
+                        </button>
+                        <a
+                          className="btn btn-secondary"
+                          style={{ padding: "5px 9px", fontSize: "0.78rem" }}
+                          href={buildGoogleMapsPinUrl(loc.latitude, loc.longitude)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Maps
+                        </a>
+                        {canManage && (
+                          <>
+                            <button
+                              className="btn btn-secondary"
+                              style={{ padding: "5px 9px", fontSize: "0.78rem" }}
+                              type="button"
+                              onClick={() => startEdit(loc)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="btn btn-secondary"
+                              style={{ padding: "5px 9px", fontSize: "0.78rem" }}
+                              type="button"
+                              onClick={() => handleToggle(loc)}
+                            >
+                              {loc.is_active ? "Disable" : "Enable"}
+                            </button>
+                            <button
+                              className="btn btn-secondary"
+                              style={{ padding: "5px 9px", fontSize: "0.78rem", color: "#B91C1C" }}
+                              type="button"
+                              onClick={() => handleArchive(loc)}
+                            >
+                              Remove
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
-    </>
+    </div>
   );
 }
