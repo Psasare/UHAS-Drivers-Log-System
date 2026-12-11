@@ -65,8 +65,12 @@ export function BrandHeader({
         <Link href={href} className="brand-lockup" aria-label="University of Health and Allied Sciences">
           <UhasFullLogo height={50} />
         </Link>
-        <div className="topbar-right">
-          {rightSlot && <div className="topbar-actions">{rightSlot}</div>}
+        <div className="topbar-right" style={{ gap: 18 }}>
+          {rightSlot && (
+            <div className="row topbar-actions" style={{ gap: 12 }}>
+              {rightSlot}
+            </div>
+          )}
           <span className="topbar-divider" aria-hidden="true" />
           <UhasFleetLockup href={href} subtitle={subtitle} />
         </div>

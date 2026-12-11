@@ -62,7 +62,7 @@ export default async function HomePage() {
             department summaries.
           </p>
 
-          <div className="hero-cta-row">
+          <div className="row hero-cta-row" style={{ gap: 14 }}>
             {session?.user ? (
               <>
                 <Link className="btn btn-hero-gold" href="/driver">
