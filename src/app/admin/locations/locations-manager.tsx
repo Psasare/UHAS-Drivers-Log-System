@@ -88,8 +88,12 @@ export function LocationsManager({
   return (
     <>
       {canManage && (
-        <div className="card">
-          <h2 style={{ marginTop: 0 }}>Add Named UHAS Location</h2>
+        <details className="disclosure">
+          <summary>
+            <span>Add named UHAS location</span>
+            <span className="badge">Add</span>
+          </summary>
+          <div className="disclosure-body">
           <form onSubmit={handleCreate}>
             <div className="form-grid">
               <div className="field">
@@ -152,10 +156,11 @@ export function LocationsManager({
             </div>
             {error && <p className="error">{error}</p>}
             <button className="btn" type="submit" disabled={saving}>
-              {saving ? "Saving..." : "Add Location"}
+              {saving ? "Saving..." : "Save location"}
             </button>
           </form>
-        </div>
+          </div>
+        </details>
       )}
 
       <div className="card">

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
+import { AuthShell } from "@/components/auth-shell";
 
 export default function ResetPasswordPage() {
   const [email, setEmail] = useState("");
@@ -25,7 +26,7 @@ export default function ResetPasswordPage() {
         setError(result.error.message || "Could not send password reset request.");
         return;
       }
-      setMessage("If that email exists, a password reset link has been sent.");
+      setMessage("If that email is registered, a password reset link has been sent.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send password reset request.");
     } finally {
@@ -34,36 +35,38 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="container" style={{ maxWidth: 460 }}>
-      <div className="card">
-        <h1 style={{ marginTop: 0 }}>Reset Password</h1>
-        <p className="muted">Request a password reset email via Neon Auth.</p>
+    <AuthShell title="Reset password" subtitle="We will send a secure recovery link to your email.">
+      <form onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="email">Email address</label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="name@uhas.edu.gh"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="email">Email</label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {message && (
+          <p style={{ color: "var(--accent-primary)", fontSize: "0.88rem", fontWeight: 600 }}>{message}</p>
+        )}
 
-          {error && <p className="error" role="alert">{error}</p>}
-          {message && <p style={{ color: "var(--primary)", fontSize: "0.9rem" }}>{message}</p>}
+        <button className="btn btn-lg" type="submit" disabled={pending}>
+          {pending ? "Sending link..." : "Send reset link"}
+        </button>
+      </form>
 
-          <button className="btn" type="submit" disabled={pending}>
-            {pending ? "Sending..." : "Send Reset Link"}
-          </button>
-        </form>
-
-        <p className="muted" style={{ marginTop: 16, marginBottom: 0 }}>
-          <Link href="/auth/sign-in">Back to Sign In</Link>
-        </p>
-      </div>
-    </main>
+      <p className="muted" style={{ marginTop: 18, marginBottom: 0, textAlign: "center" }}>
+        Remembered it? <Link href="/auth/sign-in" style={{ fontWeight: 600 }}>Back to sign in</Link>
+      </p>
+    </AuthShell>
   );
 }

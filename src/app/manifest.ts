@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Offline-capable driver check-in, trip logging, fuel, and fleet management for UHAS.",
     start_url: "/driver",
     display: "standalone",
-    background_color: "#f6f8f7",
-    theme_color: "#0b6e4f",
+    background_color: "#f3f6f4",
+    theme_color: "#023C14",
     icons: [
       {
         src: "/icons/icon-192.svg",

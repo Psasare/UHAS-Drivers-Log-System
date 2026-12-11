@@ -258,15 +258,15 @@ export function FuelConsole() {
   return (
     <>
       {error && (
-        <div className="card" style={{ borderColor: "#feb2b2", background: "#fff5f5" }}>
+        <div className="card status-banner-error">
           <p className="error" style={{ margin: 0 }}>
             {error}
           </p>
         </div>
       )}
       {notice && (
-        <div className="card" style={{ borderColor: "#b7e4c7", background: "#f0f9f5" }}>
-          <p style={{ margin: 0, color: "var(--primary)", fontWeight: 600 }}>{notice}</p>
+        <div className="card status-banner-ok">
+          <p style={{ margin: 0, color: "var(--uhas-forest-900)", fontWeight: 600 }}>{notice}</p>
         </div>
       )}
 

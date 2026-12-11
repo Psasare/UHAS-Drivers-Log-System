@@ -116,8 +116,12 @@ export function MaintenanceManager({
   return (
     <>
       {canManage && (
-        <div className="card">
-          <h2 style={{ marginTop: 0 }}>Record Maintenance / Service</h2>
+        <details className="disclosure">
+          <summary>
+            <span>Record maintenance or routine service</span>
+            <span className="badge">Add</span>
+          </summary>
+          <div className="disclosure-body">
           <form onSubmit={handleCreate}>
             <div className="form-grid">
               <div className="field">
@@ -171,10 +175,11 @@ export function MaintenanceManager({
             </div>
             {error && <p className="error">{error}</p>}
             <button className="btn" type="submit" disabled={saving || vehicles.length === 0}>
-              {saving ? "Saving..." : "Save & Approve Maintenance"}
+              {saving ? "Saving..." : "Save and approve"}
             </button>
           </form>
-        </div>
+          </div>
+        </details>
       )}
 
       <div className="card">

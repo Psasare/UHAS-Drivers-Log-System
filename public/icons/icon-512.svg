@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0b6e4f"/>
-  <text x="256" y="236" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="112" font-weight="700">UHAS</text>
-  <text x="256" y="346" text-anchor="middle" fill="#d8f3dc" font-family="system-ui, sans-serif" font-size="64" font-weight="600">FLEET</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="118" fill="#023C14"/>
+  <rect x="10" y="10" width="492" height="492" rx="108" stroke="#9BE6A1" stroke-opacity="0.28" stroke-width="10"/>
+  <path d="M138 314C138 237 192 165 274 165H368V213H278C227 213 190 250 190 301V346H138V314Z" fill="#FFFFFF"/>
+  <circle cx="341" cy="314" r="45" fill="#F3EC18"/>
 </svg>

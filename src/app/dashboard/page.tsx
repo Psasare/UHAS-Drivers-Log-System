@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { query, syncFleetUser } from "@/lib/db";
+import { BrandHeader } from "@/components/uhas-brand";
 import { SignOutButton } from "./sign-out-button";
 
 export const dynamic = "force-dynamic";
@@ -21,13 +22,15 @@ export default async function DashboardPage() {
       shifts: string;
       trips: string;
       fuel_entries: string;
+      unread_alerts: string;
     }>(
       `SELECT
          (SELECT COUNT(*)::text FROM public.vehicles WHERE archived_at IS NULL) AS vehicles,
          (SELECT COUNT(*)::text FROM public.users WHERE role = 'driver' AND archived_at IS NULL) AS drivers,
          (SELECT COUNT(*)::text FROM public.daily_shifts WHERE archived_at IS NULL) AS shifts,
          (SELECT COUNT(*)::text FROM public.trips WHERE archived_at IS NULL) AS trips,
-         (SELECT COUNT(*)::text FROM public.fuel_entries WHERE archived_at IS NULL) AS fuel_entries`
+         (SELECT COUNT(*)::text FROM public.fuel_entries WHERE archived_at IS NULL) AS fuel_entries,
+         (SELECT COUNT(*)::text FROM public.alerts WHERE is_read = FALSE) AS unread_alerts`
     ),
     query<{ id: string; name: string; category: string }>(
       `SELECT id, name, category
@@ -44,83 +47,140 @@ export default async function DashboardPage() {
   ]);
 
   const counts = countsRes.rows[0];
+  const roleLabel = fleetUser.role.replaceAll("_", " ");
 
   return (
-    <main className="container">
-      <div className="card">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <div>
-            <h1 style={{ margin: "0 0 4px" }}>UHAS Fleet Dashboard</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              Signed in as <strong>{fleetUser.full_name}</strong> ({session.user.email}) &middot; Role:{" "}
-              <code>{fleetUser.role}</code>
-            </p>
-          </div>
-          <div className="row">
-            <Link className="btn" href="/driver">
-              Driver Console
+    <>
+      <BrandHeader
+        href="/dashboard"
+        subtitle="Operations Dashboard"
+        rightSlot={
+          <>
+            <Link className="btn btn-secondary" href="/driver">
+              Driver console
             </Link>
             {fleetUser.role !== "driver" && (
-              <Link className="btn btn-secondary" href="/admin/vehicles">
-                Fleet Admin
+              <Link className="btn" href="/admin/vehicles">
+                Fleet admin
               </Link>
             )}
-            <Link className="btn btn-secondary" href="/">
-              Home
-            </Link>
             <SignOutButton />
+          </>
+        }
+      />
+
+      <main className="container">
+        <section className="instrument-card">
+          <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
+            <div>
+              <span className="badge badge-dark">{roleLabel}</span>
+              <h1 style={{ margin: "12px 0 6px", fontSize: "clamp(1.5rem, 3vw, 2rem)", letterSpacing: "-0.03em" }}>
+                Welcome, {fleetUser.full_name}
+              </h1>
+              <p className="muted" style={{ margin: 0 }}>
+                {session.user.email}
+              </p>
+            </div>
+
+            <div className="row">
+              <Link className="btn btn-hero-gold" href="/driver">
+                Open driver console
+              </Link>
+              <Link className="btn btn-hero-ghost" href="/driver/fuel">
+                Log fuel
+              </Link>
+              {fleetUser.role !== "driver" && (
+                <Link className="btn btn-hero-ghost" href="/admin/reports">
+                  View reports
+                </Link>
+              )}
+            </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      <div className="grid">
-        <div className="card">
-          <div className="muted">Vehicles</div>
-          <div className="stat-value">{counts.vehicles}</div>
-        </div>
-        <div className="card">
-          <div className="muted">Drivers</div>
-          <div className="stat-value">{counts.drivers}</div>
-        </div>
-        <div className="card">
-          <div className="muted">Daily Shifts</div>
-          <div className="stat-value">{counts.shifts}</div>
-        </div>
-        <div className="card">
-          <div className="muted">Trips</div>
-          <div className="stat-value">{counts.trips}</div>
-        </div>
-        <div className="card">
-          <div className="muted">Fuel Entries</div>
-          <div className="stat-value">{counts.fuel_entries}</div>
-        </div>
-      </div>
+        <section className="grid" aria-label="Fleet metrics">
+          <div className="card">
+            <div className="muted">Vehicles</div>
+            <div className="stat-value">{counts.vehicles}</div>
+          </div>
+          <div className="card">
+            <div className="muted">Drivers</div>
+            <div className="stat-value">{counts.drivers}</div>
+          </div>
+          <div className="card">
+            <div className="muted">Daily shifts</div>
+            <div className="stat-value">{counts.shifts}</div>
+          </div>
+          <div className="card">
+            <div className="muted">Trips logged</div>
+            <div className="stat-value">{counts.trips}</div>
+          </div>
+          <div className="card">
+            <div className="muted">Fuel entries</div>
+            <div className="stat-value">{counts.fuel_entries}</div>
+          </div>
+          {fleetUser.role !== "driver" && (
+            <div className="card">
+              <div className="muted">Unread alerts</div>
+              <div className="stat-value">{counts.unread_alerts}</div>
+            </div>
+          )}
+        </section>
 
-      <div className="card">
-        <h2 style={{ marginTop: 0 }}>UHAS Named Locations</h2>
-        <ul>
-          {locationsRes.rows.map((loc) => (
-            <li key={loc.id}>
-              <strong>{loc.name}</strong> <span className="muted">({loc.category})</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+        <section className="feature-band" style={{ marginTop: 18 }}>
+          <div className="card" style={{ marginBottom: 0 }}>
+            <h2>Named UHAS locations</h2>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Location</th>
+                    <th>Category</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {locationsRes.rows.map((loc) => (
+                    <tr key={loc.id}>
+                      <td>
+                        <strong>{loc.name}</strong>
+                      </td>
+                      <td>
+                        <span className="badge badge-muted">{loc.category.replaceAll("_", " ")}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
 
-      <div className="card">
-        <h2 style={{ marginTop: 0 }}>UHAS Departments &amp; Units</h2>
-        <ul>
-          {departmentsRes.rows.map((dept) => (
-            <li key={dept.id}>
-              <strong>{dept.name}</strong>{" "}
-              <span className="muted">
-                ({dept.org_type}
-                {dept.code ? ` · ${dept.code}` : ""})
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </main>
+          <div className="card" style={{ marginBottom: 0 }}>
+            <h2>Departments and units</h2>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Unit</th>
+                    <th>Type</th>
+                    <th>Code</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {departmentsRes.rows.map((dept) => (
+                    <tr key={dept.id}>
+                      <td>
+                        <strong>{dept.name}</strong>
+                      </td>
+                      <td>{dept.org_type}</td>
+                      <td>{dept.code ? <code>{dept.code}</code> : <span className="muted">—</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </>
   );
 }

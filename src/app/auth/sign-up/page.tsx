@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { AuthShell } from "@/components/auth-shell";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -34,58 +35,59 @@ export default function SignUpPage() {
   }
 
   return (
-    <main className="container" style={{ maxWidth: 460 }}>
-      <div className="card">
-        <h1 style={{ marginTop: 0 }}>Create Account</h1>
-        <p className="muted">Register a user account for the UHAS Fleet System.</p>
+    <AuthShell title="Create account" subtitle="Register your staff profile to access UHAS Fleet.">
+      <form onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="name">Full name</label>
+          <input
+            id="name"
+            type="text"
+            required
+            autoComplete="name"
+            placeholder="Kwame Mensah"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="email">Email address</label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="name@uhas.edu.gh"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="password">Password (at least 8 characters)</label>
+          <input
+            id="password"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="name">Full Name</label>
-            <input
-              id="name"
-              type="text"
-              required
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="email">Email</label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="password">Password (min 8 characters)</label>
-            <input
-              id="password"
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
 
-          {error && <p className="error" role="alert">{error}</p>}
+        <button className="btn btn-lg" type="submit" disabled={pending}>
+          {pending ? "Creating account..." : "Create account"}
+        </button>
+      </form>
 
-          <button className="btn" type="submit" disabled={pending}>
-            {pending ? "Creating account..." : "Create Account"}
-          </button>
-        </form>
-
-        <p className="muted" style={{ marginTop: 16, marginBottom: 0 }}>
-          Already registered? <Link href="/auth/sign-in">Sign in</Link>
-        </p>
-      </div>
-    </main>
+      <p className="muted" style={{ marginTop: 18, marginBottom: 0, textAlign: "center" }}>
+        Already registered? <Link href="/auth/sign-in" style={{ fontWeight: 600 }}>Sign in</Link>
+      </p>
+    </AuthShell>
   );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { syncFleetUser } from "@/lib/db";
+import { BrandHeader } from "@/components/uhas-brand";
 import { DriverConsole } from "./driver-console";
 
 export const dynamic = "force-dynamic";
@@ -15,27 +16,36 @@ export default async function DriverPage() {
   const user = await syncFleetUser(session.user);
 
   return (
-    <main className="container" style={{ maxWidth: 620 }}>
-      <div className="card">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <div>
-            <h1 style={{ margin: "0 0 4px", fontSize: "1.35rem" }}>Driver Activity Log</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              {user.full_name} &middot; <code>{user.role}</code>
-            </p>
-          </div>
-          <div className="row">
-            <Link className="btn" href="/driver/fuel">
-              Log Fuel
+    <>
+      <BrandHeader
+        href="/dashboard"
+        subtitle={`Driver · ${user.full_name}`}
+        rightSlot={
+          <>
+            <Link className="btn btn-secondary" href="/driver/fuel">
+              Log fuel
             </Link>
             <Link className="btn btn-secondary" href="/dashboard">
               Dashboard
             </Link>
+          </>
+        }
+      />
+
+      <main className="container-narrow">
+        <div style={{ marginBottom: 18 }}>
+          <div className="nav-rail" style={{ width: "fit-content" }}>
+            <Link className="nav-pill nav-pill-active" href="/driver" aria-current="page">
+              Daily trips
+            </Link>
+            <Link className="nav-pill" href="/driver/fuel">
+              Fuel log
+            </Link>
           </div>
         </div>
-      </div>
 
-      <DriverConsole />
-    </main>
+        <DriverConsole />
+      </main>
+    </>
   );
 }

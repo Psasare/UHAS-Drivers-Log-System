@@ -721,15 +721,15 @@ export function DriverConsole() {
       </div>
 
       {error && (
-        <div className="card" style={{ borderColor: "#feb2b2", background: "#fff5f5" }}>
+        <div className="card status-banner-error">
           <p className="error" style={{ margin: 0 }}>
             {error}
           </p>
         </div>
       )}
       {notice && (
-        <div className="card" style={{ borderColor: "#b7e4c7", background: "#f0f9f5" }}>
-          <p style={{ margin: 0, color: "var(--primary)", fontWeight: 600 }}>{notice}</p>
+        <div className="card status-banner-ok">
+          <p style={{ margin: 0, color: "var(--uhas-forest-900)", fontWeight: 600 }}>{notice}</p>
         </div>
       )}
 
@@ -863,17 +863,25 @@ export function DriverConsole() {
 
       {activeShift && !activeShift.is_from_prior_day && (
         <>
-          <div className="card">
-            <div className="row" style={{ justifyContent: "space-between" }}>
+          <div className="instrument-card">
+            <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
               <div>
-                <span className="badge">Checked In · {activeShift.work_date}</span>
-                <h2 style={{ margin: "8px 0 4px" }}>
-                  {activeShift.vehicle_registration} ({activeShift.vehicle_make} {activeShift.vehicle_model})
+                <span className="badge badge-dark">Active shift · {activeShift.work_date}</span>
+                <h2 style={{ margin: "10px 0 4px", fontSize: "1.45rem", letterSpacing: "-0.025em", color: "#ffffff" }}>
+                  {activeShift.vehicle_registration}
                 </h2>
                 <p className="muted" style={{ margin: 0 }}>
-                  Opening odometer: <strong>{activeShift.opening_odometer_km} km</strong> &middot; Current:{" "}
-                  <strong>{activeShift.vehicle_current_odometer_km} km</strong>
+                  {activeShift.vehicle_make} {activeShift.vehicle_model}
                 </p>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div className="telemetry-label">Current odometer</div>
+                <div className="num" style={{ fontSize: "1.6rem", fontWeight: 700, color: "#F3EC18" }}>
+                  {activeShift.vehicle_current_odometer_km} km
+                </div>
+                <div className="muted" style={{ fontSize: "0.78rem" }}>
+                  Opened at {activeShift.opening_odometer_km} km
+                </div>
               </div>
             </div>
           </div>
