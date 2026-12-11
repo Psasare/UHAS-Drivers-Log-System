@@ -15,10 +15,15 @@ async function main() {
     process.exit(1);
   }
 
-  const connectionString = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
-  if (!connectionString) {
+  const rawConnectionString = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+  if (!rawConnectionString) {
     throw new Error("DATABASE_URL_UNPOOLED or DATABASE_URL is required.");
   }
+  const parsedUrl = new URL(rawConnectionString);
+  if (["require", "prefer", "verify-ca"].includes(parsedUrl.searchParams.get("sslmode"))) {
+    parsedUrl.searchParams.set("sslmode", "verify-full");
+  }
+  const connectionString = parsedUrl.toString();
 
   const pool = new Pool({ connectionString });
   try {

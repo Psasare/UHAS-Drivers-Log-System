@@ -3,10 +3,15 @@ import path from "node:path";
 import { Pool } from "pg";
 
 async function runMigration() {
-  const connectionString = process.env.DATABASE_URL_UNPOOLED;
-  if (!connectionString) {
+  const rawConnectionString = process.env.DATABASE_URL_UNPOOLED;
+  if (!rawConnectionString) {
     throw new Error("DATABASE_URL_UNPOOLED is required to run migrations.");
   }
+  const parsedUrl = new URL(rawConnectionString);
+  if (["require", "prefer", "verify-ca"].includes(parsedUrl.searchParams.get("sslmode"))) {
+    parsedUrl.searchParams.set("sslmode", "verify-full");
+  }
+  const connectionString = parsedUrl.toString();
 
   const schemaPath = path.resolve(process.cwd(), "db", "schema.sql");
   const schemaSql = fs.readFileSync(schemaPath, "utf8");

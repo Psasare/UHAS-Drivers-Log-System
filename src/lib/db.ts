@@ -6,6 +6,23 @@ const globalForPg = globalThis as unknown as {
 };
 
 /**
+ * Normalizes Neon's default `sslmode=require` to explicit `sslmode=verify-full`
+ * to keep full certificate verification and silence pg v8 deprecation warnings.
+ */
+export function normalizePgConnectionString(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const mode = parsed.searchParams.get("sslmode");
+    if (mode === "require" || mode === "prefer" || mode === "verify-ca") {
+      parsed.searchParams.set("sslmode", "verify-full");
+    }
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
+/**
  * Pooled node-postgres client using DATABASE_URL (-pooler) for Node.js runtime traffic.
  * Migrations and session-stateful operations should use DATABASE_URL_UNPOOLED instead.
  */
@@ -13,7 +30,7 @@ export function getPool(): Pool {
   if (!globalForPg.neonPool) {
     const env = getNeonEnv();
     globalForPg.neonPool = new Pool({
-      connectionString: env.postgres.databaseUrl,
+      connectionString: normalizePgConnectionString(env.postgres.databaseUrl),
       max: 10,
       idleTimeoutMillis: 30_000,
     });
