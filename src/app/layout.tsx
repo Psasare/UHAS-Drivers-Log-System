@@ -14,6 +14,10 @@ export const metadata: Metadata = {
   title: "UHAS Fleet — Vehicle, Fuel & Driver Activity System",
   description:
     "University of Health and Allied Sciences (UHAS), Ho — fleet, fuel efficiency, maintenance, and daily driver activity tracking.",
+  icons: {
+    icon: "/images/uhas-crest.png",
+    apple: "/images/uhas-crest.png",
+  },
   appleWebApp: {
     capable: true,
     title: "UHAS Fleet",

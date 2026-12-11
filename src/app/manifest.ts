@@ -11,9 +11,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#023C14",
     icons: [
       {
-        src: "/icons/icon-192.svg",
-        sizes: "192x192",
-        type: "image/svg+xml",
+        src: "/images/uhas-crest.png",
+        sizes: "275x275",
+        type: "image/png",
         purpose: "any",
       },
       {

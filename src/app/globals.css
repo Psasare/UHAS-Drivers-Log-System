@@ -108,21 +108,20 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* Sticky frosted-glass top navigation bar */
+/* Sticky top navigation bar with pure white surface for crisp logo legibility */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--bg-glass);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: #ffffff;
   border-bottom: 1px solid var(--border-hairline);
+  box-shadow: 0 1px 2px rgba(2, 40, 14, 0.04);
 }
 
 .topbar-inner {
-  max-width: 1160px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 12px 20px;
+  padding: 10px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -132,23 +131,77 @@ textarea {
 .brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 14px;
   color: var(--text-primary);
   font-weight: 700;
   letter-spacing: -0.02em;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
+  flex-shrink: 0;
 }
 
 .brand-lockup:hover {
   color: var(--text-primary);
 }
 
-.brand-sub {
+.uhas-logo-img {
   display: block;
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  letter-spacing: 0;
+  height: 58px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+.uhas-logo-compact {
+  height: 48px;
+}
+
+.brand-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+
+.brand-module {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--uhas-forest-900);
+  white-space: nowrap;
+}
+
+.auth-logo-plate {
+  display: inline-flex;
+  align-items: center;
+  background: #ffffff;
+  padding: 12px 18px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.auth-mobile-logo {
+  display: none;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 860px) {
+  .auth-mobile-logo {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 720px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .uhas-logo-img {
+    height: 46px;
+  }
+  .brand-divider,
+  .brand-module {
+    display: none;
+  }
 }
 
 /* Layout containers */

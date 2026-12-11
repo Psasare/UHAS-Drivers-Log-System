@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UhasEmblem } from "./uhas-brand";
+import { UhasFullLogo } from "./uhas-brand";
 
 export function AuthShell({
   title,
@@ -14,19 +14,13 @@ export function AuthShell({
     <div className="auth-shell">
       <aside className="auth-brand-panel">
         <div>
-          <Link href="/" className="brand-lockup" style={{ color: "#ffffff" }}>
-            <UhasEmblem size={38} />
-            <span>
-              UHAS Fleet
-              <span className="brand-sub" style={{ color: "rgba(238,248,241,0.72)" }}>
-                University of Health and Allied Sciences, Ho
-              </span>
-            </span>
+          <Link href="/" className="auth-logo-plate">
+            <UhasFullLogo />
           </Link>
 
           <h2
             style={{
-              marginTop: 56,
+              marginTop: 52,
               marginBottom: 14,
               fontSize: "2.15rem",
               lineHeight: 1.12,
@@ -57,9 +51,8 @@ export function AuthShell({
       <main className="auth-form-panel">
         <div className="auth-card">
           <div style={{ marginBottom: 22 }}>
-            <Link href="/" className="brand-lockup" style={{ marginBottom: 18 }}>
-              <UhasEmblem size={30} />
-              <span>UHAS Fleet</span>
+            <Link href="/" className="auth-mobile-logo">
+              <UhasFullLogo className="uhas-logo-img uhas-logo-compact" />
             </Link>
             <h1 style={{ margin: "14px 0 6px", fontSize: "1.55rem", letterSpacing: "-0.03em" }}>{title}</h1>
             <p className="muted" style={{ margin: 0 }}>
@@ -72,4 +65,3 @@ export function AuthShell({
     </div>
   );
 }
-

@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import ExcelJS from "exceljs";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { FleetReportData } from "./reports";
@@ -69,6 +71,19 @@ export async function generatePdfReport(report: FleetReportData): Promise<Buffer
 
   let page = pdf.addPage([595.28, 841.89]); // A4
   let y = 795;
+
+  // Embed official UHAS horizontal logo in report header when available
+  try {
+    const logoPath = path.resolve(process.cwd(), "public", "images", "uhas-logo.png");
+    const logoBytes = await fs.readFile(logoPath);
+    const logoImg = await pdf.embedPng(logoBytes);
+    const logoHeight = 34;
+    const logoWidth = (logoImg.width / logoImg.height) * logoHeight;
+    page.drawImage(logoImg, { x: 42, y: y - logoHeight + 10, width: logoWidth, height: logoHeight });
+    y -= logoHeight + 12;
+  } catch {
+    // Fallback to text-only header if logo file is unavailable
+  }
 
   const ensureSpace = (needed = 24) => {
     if (y - needed < 50) {

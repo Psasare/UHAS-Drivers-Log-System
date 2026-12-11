@@ -1,5 +1,5 @@
-const CACHE_NAME = "uhas-fleet-shell-v1";
-const SHELL_URLS = ["/", "/driver", "/manifest.webmanifest", "/icons/icon-192.svg"];
+const CACHE_NAME = "uhas-fleet-shell-v2";
+const SHELL_URLS = ["/", "/driver", "/manifest.webmanifest", "/images/uhas-logo.png", "/images/uhas-crest.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -25,8 +25,12 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  // Immutable Next.js static chunks: cache-first
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  // Immutable Next.js static chunks & brand images: cache-first
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/icons/") ||
+    url.pathname.startsWith("/images/")
+  ) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>
