@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { ADMIN_MANAGER_ROLES, ADMIN_VIEW_ROLES } from "@/lib/auth/rbac";
+import { formatRoleLabel } from "@/lib/auth/roles";
 import { syncFleetUser } from "@/lib/db";
 import { BrandHeader } from "@/components/uhas-brand";
 import { AdminNav } from "@/components/admin-nav";
@@ -45,7 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         subtitle="Fleet Administration"
         rightSlot={
           <>
-            <span className="badge">{user.role.replaceAll("_", " ")}</span>
+            <span className="badge">{formatRoleLabel(user.role)}</span>
             <Link className="btn btn-secondary" href="/driver">
               Driver view
             </Link>

@@ -31,7 +31,7 @@ async function resolveDepartmentId(
   );
   if (!fallback.rows[0]) {
     throw new DomainError(
-      "No active UHAS department exists yet. Ask a System Admin to add departments in Fleet Administration.",
+      "No active UHAS department exists yet. Ask an IT Admin to add departments in Fleet Administration.",
       400
     );
   }

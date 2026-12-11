@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth/server";
 import { query, syncFleetUser } from "@/lib/db";
+import { formatRoleLabel } from "@/lib/auth/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,7 @@ export default async function AdminAuditLogsPage() {
                   <td style={{ whiteSpace: "nowrap" }}>{row.occurred_at}</td>
                   <td>
                     {row.actor_name || "System"}{" "}
-                    <span className="muted">({row.actor_role || "-"})</span>
+                    <span className="muted">({formatRoleLabel(row.actor_role)})</span>
                   </td>
                   <td>
                     <span className="badge">{row.action}</span>

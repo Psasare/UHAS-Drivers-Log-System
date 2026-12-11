@@ -74,12 +74,17 @@ export default async function HomePage() {
                 </Link>
               </>
             ) : (
-              <Link className="btn btn-hero-gold" href="/auth/sign-in">
-                Sign in
-                <span className="btn-arrow" aria-hidden="true">
-                  &rarr;
-                </span>
-              </Link>
+              <>
+                <Link className="btn btn-hero-gold" href="/auth/sign-in?role=driver">
+                  Sign in as Driver
+                  <span className="btn-arrow" aria-hidden="true">
+                    &rarr;
+                  </span>
+                </Link>
+                <Link className="btn btn-hero-ghost" href="/auth/sign-in?role=admin">
+                  Sign in as Admin
+                </Link>
+              </>
             )}
           </div>
         </section>

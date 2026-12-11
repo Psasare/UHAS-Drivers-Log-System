@@ -9,7 +9,7 @@ export default function SignUpRestrictedPage() {
     >
       <p className="muted" style={{ marginTop: 0, marginBottom: 20 }}>
         Self-registration is disabled for University of Health and Allied Sciences fleet operations. If you are a UHAS
-        driver or staff member who needs access, please request an account from your System Administrator or Transport
+        driver or staff member who needs access, please request an account from your IT Admin or Transport
         Officer.
       </p>
 

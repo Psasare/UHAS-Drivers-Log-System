@@ -141,7 +141,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
     if (updated.kind === "forbidden") {
       return NextResponse.json(
-        { error: "Only a System Administrator (it_admin) can modify admin or fleet officer accounts." },
+        { error: "Only an IT Admin can modify admin or fleet officer accounts." },
         { status: 403 }
       );
     }

@@ -432,23 +432,6 @@ export function GoogleMapCanvas({
           allowFullScreen
         />
       )}
-
-      {!useJsApi && (
-        <div
-          style={{
-            padding: "8px 14px",
-            borderTop: "1px solid var(--border)",
-            background: "var(--surface-soft)",
-            fontSize: "0.78rem",
-            color: "var(--text-muted)",
-          }}
-        >
-          {sdkError
-            ? `Google Maps interactive SDK fallback active (${sdkError}). `
-            : "Tip: Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY in .env.local to enable click-to-pin placement, geofence circles, and multi-point route overlays directly inside the map. "}
-          You can still paste any Google Maps link or coordinates, capture live GPS, or open full turn-by-turn routes in Google Maps.
-        </div>
-      )}
     </div>
   );
 }

@@ -101,7 +101,7 @@ export async function POST(request: Request) {
   }
   if (actor.role !== "it_admin" && !FLEET_OFFICER_ASSIGNABLE_ROLES.has(role)) {
     return NextResponse.json(
-      { error: "Only a System Administrator (it_admin) can assign admin or fleet officer accounts." },
+      { error: "Only an IT Admin can assign admin or fleet officer accounts." },
       { status: 403 }
     );
   }

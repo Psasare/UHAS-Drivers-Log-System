@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { query, syncFleetUser } from "@/lib/db";
+import { formatRoleLabel } from "@/lib/auth/roles";
 import { BrandHeader } from "@/components/uhas-brand";
 import { SignOutButton } from "./sign-out-button";
 
@@ -47,7 +48,7 @@ export default async function DashboardPage() {
   ]);
 
   const counts = countsRes.rows[0];
-  const roleLabel = fleetUser.role.replaceAll("_", " ");
+  const roleLabel = formatRoleLabel(fleetUser.role);
 
   return (
     <>
@@ -152,7 +153,7 @@ export default async function DashboardPage() {
             </div>
             {locationsRes.rows.length === 0 ? (
               <p className="muted" style={{ marginBottom: 0 }}>
-                No campus points configured yet. A System Admin can pin UHAS campus gates, schools, hospitals, and duty
+                No campus points configured yet. An IT Admin can pin UHAS campus gates, schools, hospitals, and duty
                 stops on Google Maps.
               </p>
             ) : (
@@ -192,7 +193,7 @@ export default async function DashboardPage() {
             </div>
             {departmentsRes.rows.length === 0 ? (
               <p className="muted" style={{ marginBottom: 0 }}>
-                No departments or units configured yet. A System Admin can add UHAS schools, directorates, institutes,
+                No departments or units configured yet. An IT Admin can add UHAS schools, directorates, institutes,
                 and units.
               </p>
             ) : (

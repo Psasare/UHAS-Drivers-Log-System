@@ -9,7 +9,15 @@ const ALLOWED_ROLES = new Set([
 ]);
 
 async function main() {
-  const [, , emailArg, passwordArg, fullNameArg = "UHAS System Administrator", roleArg = "it_admin"] = process.argv;
+  const rawArgs = process.argv.slice(2);
+  const emailArg = rawArgs[0];
+  const passwordArg = rawArgs[1];
+  const lastArg = rawArgs.length > 2 ? rawArgs[rawArgs.length - 1] : null;
+  const hasExplicitRole = lastArg && ALLOWED_ROLES.has(lastArg);
+  const roleArg = hasExplicitRole ? lastArg : "it_admin";
+  const nameParts = hasExplicitRole ? rawArgs.slice(2, -1) : rawArgs.slice(2);
+  const fullNameArg = nameParts.join(" ").trim() || "UHAS System Administrator";
+
   if (!emailArg || !passwordArg || passwordArg.length < 8 || !ALLOWED_ROLES.has(roleArg)) {
     console.error(
       'Usage: npm run admin:create -- <email> <password-min-8-chars> ["Full Name"] [it_admin|fleet_officer|driver|department_head|management_auditor]'

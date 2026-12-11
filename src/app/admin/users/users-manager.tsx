@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { UserRole } from "@/lib/auth/rbac";
+import { ROLE_LABELS } from "@/lib/auth/roles";
 
 export interface AdminUserItem {
   id: string;
@@ -25,14 +26,6 @@ export interface DepartmentOption {
   name: string;
   org_type: string;
 }
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  it_admin: "System Admin",
-  fleet_officer: "Fleet Officer",
-  department_head: "Department Head",
-  management_auditor: "Management / Auditor",
-  driver: "Driver",
-};
 
 function generateStrongPassword(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$";
@@ -183,7 +176,7 @@ export function UsersManager({
             <h2 style={{ margin: "0 0 4px" }}>Assign new user account</h2>
             <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
               Public sign-up is disabled. Create login-ready UHAS accounts here for new drivers, department heads,
-              auditors, fleet officers, or system administrators.
+              auditors, fleet officers, or IT Admins.
             </p>
           </div>
           <button
