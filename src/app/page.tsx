@@ -62,11 +62,14 @@ export default async function HomePage() {
             department summaries.
           </p>
 
-          <div className="row">
+          <div className="hero-cta-row">
             {session?.user ? (
               <>
                 <Link className="btn btn-hero-gold" href="/driver">
                   Open driver logbook
+                  <span className="btn-arrow" aria-hidden="true">
+                    &rarr;
+                  </span>
                 </Link>
                 <Link className="btn btn-hero-ghost" href="/driver/expenses">
                   Log vehicle expense
@@ -79,6 +82,9 @@ export default async function HomePage() {
               <>
                 <Link className="btn btn-hero-gold" href="/auth/sign-in">
                   Sign in
+                  <span className="btn-arrow" aria-hidden="true">
+                    &rarr;
+                  </span>
                 </Link>
                 <Link className="btn btn-hero-ghost" href="/auth/sign-up">
                   Create account
